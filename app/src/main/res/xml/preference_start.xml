@@ -30,6 +30,11 @@
         app:SwitchKey="userAgentSwitch"
         android:title="@string/setting_title_userAgent" />
 
+    <Preference
+        android:key="desktop_sites_manager"
+        android:title="@string/setting_title_desktop_sites"
+        android:summary="@string/setting_summary_desktop_sites" />
+
     <SwitchPreference
         android:key="sp_autofill"
         android:defaultValue="false"

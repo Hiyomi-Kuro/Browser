@@ -13,6 +13,7 @@ import com.kaori.browser.ai.agent.AgentSession;
 import com.kaori.browser.ai.agent.PromptGuard;
 import com.kaori.browser.ai.agent.observation.BrowserObservation;
 import com.kaori.browser.ai.agent.tools.ToolRegistry;
+import com.kaori.browser.ai.reader.ContentBudget;
 
 import org.json.JSONObject;
 
@@ -43,6 +44,12 @@ public final class AgentPlanner {
     public AgentDecision decide(AiClient client, CancelToken token, AgentSession session,
                                 BrowserObservation observation, String lastError)
             throws AiException {
+        return decide(client, token, session, observation, lastError, null);
+    }
+
+    public AgentDecision decide(AiClient client, CancelToken token, AgentSession session,
+                                BrowserObservation observation, String lastError,
+                                String imageDataUrl) throws AiException {
         AiSettings.Snapshot settings = AiSettings.load(appContext);
         if (!settings.hasModel()) {
             throw new AiException(AiException.Kind.NOT_CONFIGURED, 0,
@@ -57,7 +64,7 @@ public final class AgentPlanner {
                 session.getId(),
                 nativeToolsEnabled ? registry.nativeToolSpecs() : null);
         request.addSystem(systemPrompt(session));
-        request.addUser(userPrompt(session, observation, lastError));
+        request.addUser(userPrompt(session, observation, lastError), imageDataUrl);
 
         ChatResponse response;
         try {
@@ -70,7 +77,7 @@ public final class AgentPlanner {
                         settings.model, PLANNER_TEMPERATURE,
                         Math.max(1024, settings.maxTokens), false, session.getId(), null);
                 fallback.addSystem(systemPrompt(session));
-                fallback.addUser(userPrompt(session, observation, lastError));
+                fallback.addUser(userPrompt(session, observation, lastError), imageDataUrl);
                 response = client.chat(fallback, token, null);
             } else {
                 throw e;
@@ -155,6 +162,12 @@ public final class AgentPlanner {
                              String lastError) {
         StringBuilder builder = new StringBuilder();
         builder.append("Task: ").append(session.getTask()).append("\n\n");
+        String selection = session.getSelectionContext();
+        if (selection != null && !selection.trim().isEmpty()) {
+            builder.append("Selected text supplied by the user:\n<selected_text>\n")
+                    .append(ContentBudget.trim(selection.trim(), 12000))
+                    .append("\n</selected_text>\n\n");
+        }
 
         builder.append("Steps used: ").append(session.getMemory().stepCount())
                 .append(" of ").append(session.getMaxSteps()).append('\n');

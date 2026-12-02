@@ -1,6 +1,7 @@
 package com.kaori.browser.ai.api;
 
 import com.kaori.browser.ai.config.AiSettings;
+import com.kaori.browser.ai.model.AiModelInfo;
 import com.kaori.browser.ai.model.ChatRequest;
 import com.kaori.browser.ai.model.ChatResponse;
 import com.kaori.browser.ai.model.SessionIds;
@@ -124,20 +125,29 @@ public final class OpenAiCompatibleClient implements AiClient {
 
     @Override
     public List<String> listModels(CancelToken token) throws AiException {
+        List<AiModelInfo> catalog = listModelCatalog(token);
+        List<String> models = new ArrayList<>(catalog.size());
+        for (AiModelInfo model : catalog) {
+            models.add(model.id);
+        }
+        return models;
+    }
+
+    @Override
+    public List<AiModelInfo> listModelCatalog(CancelToken token) throws AiException {
         if (token == null) {
             token = new CancelToken();
         }
         requireKey();
         token.throwIfCancelled();
 
-        String url = settings.modelsUrl();
-        HttpURLConnection connection = open(url, "GET", token, null);
+        HttpURLConnection connection = open(settings.modelsUrl(), "GET", token, null);
         try {
             int status = resolveStatus(connection, token);
             if (status >= 400) {
                 throw httpError(status, readBody(connection.getErrorStream()));
             }
-            return AiResponseParser.parseModels(readBody(inputStreamOf(connection)));
+            return AiResponseParser.parseModelCatalog(readBody(inputStreamOf(connection)));
         } finally {
             disconnect(connection);
             token.clearAbortHook();

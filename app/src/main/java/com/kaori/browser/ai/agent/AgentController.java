@@ -19,6 +19,7 @@ import com.kaori.browser.ai.agent.tools.ToolContext;
 import com.kaori.browser.ai.agent.tools.ToolRegistry;
 import com.kaori.browser.ai.agent.tools.ToolResult;
 import com.kaori.browser.ai.config.AiSettings;
+import com.kaori.browser.ai.vision.WebViewImageCapture;
 
 import org.json.JSONObject;
 
@@ -239,11 +240,14 @@ public final class AgentController {
                 session.getMemory().addObservation(observation);
                 publishStatus(AgentStatus.RUNNING, "Planning the next step", currentStep + 1);
 
+                String imageDataUrl = AiSettings.selectedModelSupportsVision(appContext)
+                        ? WebViewImageCapture.captureDataUrl(host, observation.url) : null;
                 CancelToken token = new CancelToken();
                 activeToken = token;
                 AgentDecision decision;
                 try {
-                    decision = planner.decide(client, token, session, observation, lastError);
+                    decision = planner.decide(client, token, session, observation,
+                            lastError, imageDataUrl);
                     modelRetries = 0;
                 } catch (AiException e) {
                     if (stopped || e.getKind() == AiException.Kind.CANCELLED) {

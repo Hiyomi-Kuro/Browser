@@ -49,6 +49,20 @@ import com.kaori.browser.view.NinjaWebView;
 
 public class NinjaWebViewClient extends WebViewClient {
 
+    private static final String ENABLE_DESKTOP_GESTURES_SCRIPT =
+            "(function(){try{var m=document.querySelector('meta[name=viewport]');"
+                    + "if(m){var parts=(m.getAttribute('content')||'').split(',');var kept=[];"
+                    + "for(var i=0;i<parts.length;i++){var item=parts[i].trim();"
+                    + "var key=item.split('=')[0].trim().toLowerCase();"
+                    + "if(item&&key!=='user-scalable'&&key!=='minimum-scale'&&key!=='maximum-scale')kept.push(item);}"
+                    + "kept.push('user-scalable=yes','maximum-scale=10');"
+                    + "m.setAttribute('content',kept.join(', '));}"
+                    + "var root=document.documentElement;root.style.setProperty('overflow-x','auto','important');"
+                    + "root.style.setProperty('touch-action','pan-x pan-y pinch-zoom','important');"
+                    + "if(document.body){document.body.style.setProperty('overflow-x','auto','important');"
+                    + "document.body.style.setProperty('touch-action','pan-x pan-y pinch-zoom','important');}"
+                    + "}catch(e){}})();";
+
     private final NinjaWebView ninjaWebView;
     private final Context context;
     private final SharedPreferences sp;
@@ -92,8 +106,12 @@ public class NinjaWebViewClient extends WebViewClient {
 
         List<UserScript> list = ScriptUnit.findScriptsToExecute(context, url, DOC_END);
         for (UserScript script : list){
-            if (sp.getBoolean("sp_debug",false)) NinjaToast.show(context, script.getName());
+            if (sp.getBoolean("sp_debug", false)) Log.d(context.getString(R.string.app_name), "userscript: " + script.getName() + " @ " + url);
             ScriptUnit.executeScript(view, url, script);
+        }
+
+        if (ninjaWebView.isDesktopMode()) {
+            view.evaluateJavascript(ENABLE_DESKTOP_GESTURES_SCRIPT, null);
         }
 
         view.evaluateJavascript("var vlinks=document.getElementsByTagName('video'); for(let i=0;i<vlinks.length;i++){vlinks[i].pause()};", null);
@@ -115,7 +133,7 @@ public class NinjaWebViewClient extends WebViewClient {
 
         List<UserScript> list = ScriptUnit.findScriptsToExecute(context, url, DOC_START);
         for (UserScript script : list){
-            if (sp.getBoolean("sp_debug",false)) NinjaToast.show(context, script.getName());
+            if (sp.getBoolean("sp_debug", false)) Log.d(context.getString(R.string.app_name), "userscript: " + script.getName() + " @ " + url);
             ScriptUnit.executeScript(view, url, script);
         }
 
@@ -411,16 +429,28 @@ public class NinjaWebViewClient extends WebViewClient {
 
             //Spoof screen resolution, color depth: set values like in Tor browser, random values for device memory, hardwareConcurrency, remove battery, network connection, keyboard, media devices info, prevent sendBeacon
 
+            int spoofedWidth = 1000;
+            if (ninjaWebView.isDesktopMode()
+                    && view.getHeight() > view.getWidth()
+                    && XiaohongshuLinkResolver.isXiaohongshuWebUrl(Uri.parse(url))) {
+                float density = view.getResources().getDisplayMetrics().density;
+                int viewportWidth = view.getWidth() > 0
+                        ? Math.round(view.getWidth() / density)
+                        : view.getResources().getConfiguration().screenWidthDp;
+                if (viewportWidth > 0) {
+                    spoofedWidth = Math.max(320, Math.min(viewportWidth, 680));
+                }
+            }
             view.evaluateJavascript("" +
                     "Object.defineProperty(window, 'devicePixelRatio',{value:1});" +
-                    "Object.defineProperty(window.screen, 'width',{value:1000});" +
-                    "Object.defineProperty(window.screen, 'availWidth',{value:1000});" +
+                    "Object.defineProperty(window.screen, 'width',{value:" + spoofedWidth + "});" +
+                    "Object.defineProperty(window.screen, 'availWidth',{value:" + spoofedWidth + "});" +
                     "Object.defineProperty(window.screen, 'height',{value:900});" +
                     "Object.defineProperty(window.screen, 'availHeight',{value:900});" +
                     "Object.defineProperty(window.screen, 'colorDepth',{value:24});" +
-                    "Object.defineProperty(window, 'outerWidth',{value:1000});" +
+                    "Object.defineProperty(window, 'outerWidth',{value:" + spoofedWidth + "});" +
                     "Object.defineProperty(window, 'outerHeight',{value:900});" +
-                    "Object.defineProperty(window, 'innerWidth',{value:1000});" +
+                    "Object.defineProperty(window, 'innerWidth',{value:" + spoofedWidth + "});" +
                     "Object.defineProperty(window, 'innerHeight',{value:900});" +
                     "Object.defineProperty(navigator, 'getBattery',{value:function(){}});" +
                     "const ram=Math.pow(2,Math.floor(Math.random() * 4));Object.defineProperty(navigator, 'deviceMemory',{value:ram});" +
@@ -444,7 +474,6 @@ public class NinjaWebViewClient extends WebViewClient {
             //do not allow ping on http only pages (tested with http://tests.caniuse.com)
         }
 
-        if (view.getSettings().getUseWideViewPort() && (view.getWidth()<1300)) view.evaluateJavascript("document.querySelector('meta[name=\"viewport\"]').setAttribute('content', 'width=1200px');", null);
         //  Client-side detection for GlobalPrivacyControl
         view.evaluateJavascript("if (navigator.globalPrivacyControl === undefined) { Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, writable: false,configurable: false});} else {try { navigator.globalPrivacyControl = true;} catch (e) { console.error('globalPrivacyControl is not writable: ', e); }};",null);
         //  Script taken from:
@@ -484,14 +513,20 @@ public class NinjaWebViewClient extends WebViewClient {
     }
 
     private boolean handleUri(final Uri uri) {
+        String url = uri.toString();
         if (ninjaWebView.isBackPressed){
             return false;
         } else {
             // handle the url by implementing your logic
-            String url = uri.toString();
             if (url.startsWith(BrowserUnit.URL_SCHEME_HTTP) || url.startsWith(BrowserUnit.URL_SCHEME_HTTPS)) {
                 if (sp.getBoolean("sp_invidious_redirect", false)) url = BrowserUnit.youtubeRedirect(url,sp.getString("sp_invidious_domain", "yewtu.be"));
                 ninjaWebView.loadUrl(url);
+                return true;
+            } else if (XiaohongshuLinkResolver.isAppLink(uri)) {
+                String webUrl = XiaohongshuLinkResolver.resolve(uri);
+                if (webUrl != null) {
+                    ninjaWebView.loadUrl(webUrl);
+                }
                 return true;
             } else if (url.startsWith(BrowserUnit.URL_SCHEME_INTENT)) {
                 Intent intent = null;

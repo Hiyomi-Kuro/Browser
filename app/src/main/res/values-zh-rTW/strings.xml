@@ -145,6 +145,18 @@
 
     <string name="setting_title_userAgent">自訂使用者代理</string>
     <string name="setting_enter_userAgent">輸入使用者代理</string>
+    <string name="setting_title_desktop_sites">桌面版網站</string>
+    <string name="setting_summary_desktop_sites">清單中的網站及其子網域會自動使用 Chrome 桌面版網頁。點選網站即可移除。</string>
+    <string name="setting_desktop_sites_empty">尚未設定桌面版網站。</string>
+    <string name="setting_desktop_sites_add_title">新增桌面版網站</string>
+    <string name="setting_desktop_sites_add">新增</string>
+    <string name="setting_desktop_sites_input_hint">example.com</string>
+    <string name="setting_desktop_sites_input_message">輸入網域或網址；該網域的子網域也會使用桌面模式。</string>
+    <string name="setting_desktop_sites_remove_title">移除桌面版網站？</string>
+    <string name="setting_desktop_sites_remove_message">要從桌面版網站清單中移除 %1$s 嗎？</string>
+    <string name="setting_desktop_sites_invalid">請輸入有效的網域或網址。</string>
+    <string name="setting_desktop_sites_duplicate">%1$s 已在清單中。</string>
+    <string name="setting_desktop_sites_added">已新增 %1$s；下次載入此網站時生效。</string>
 
     <string name="setting_title_fingerPrint">指紋保護</string>
     <string name="setting_title_whitelist">例外</string>
@@ -268,6 +280,9 @@
     <string name="ai_need_key">請在 AI 設定中填寫 API Key。</string>
     <string name="ai_need_model">請在 AI 設定中選擇模型。</string>
     <string name="ai_selection_empty">請先在網頁中選取一段文字</string>
+    <string name="ai_selection_action">加入 AI</string>
+    <string name="ai_selection_chip">已選取文字 ✕</string>
+    <string name="ai_selection_cleared">已取消選取文字</string>
     <string name="ai_label_you">你</string>
     <string name="ai_label_ai">AI</string>
     <string name="ai_label_page">網頁</string>
@@ -361,6 +376,7 @@
     <string name="ai_test_models_ok">可用模型 %1$d 個</string>
     <string name="ai_opencode_notice">OpenCode Go 官方說明其為面向程式 Agent 的訂閱服務，並會監控濫用流量。若用於一般網頁閱讀或自動化，請先確認其現行條款；否則請設定其他允許此用途的服務商。</string>
     <string name="ai_models_fetched">共找到 %1$d 個模型</string>
+    <string name="ai_model_vision_label">%1$s · 支援圖片輸入</string>
     <string name="ai_key_saved">已加密儲存 API Key</string>
     <string name="ai_key_failed">API Key 加密失敗</string>
     <string name="ai_key_cleared">已刪除 API Key</string>

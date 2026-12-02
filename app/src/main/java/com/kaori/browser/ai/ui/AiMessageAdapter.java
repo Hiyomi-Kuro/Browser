@@ -19,8 +19,13 @@ import java.util.List;
 /** Renders the chat, agent steps, tool results and reports in one list. */
 public final class AiMessageAdapter extends RecyclerView.Adapter<AiMessageAdapter.Holder> {
 
-    private static final int COLOR_ERROR = 0xFFEF5350;
-    private static final int COLOR_WARNING = 0xFFFFB74D;
+    private static final int COLOR_ERROR = 0xFFF29B96;
+    private static final int COLOR_WARNING = 0xFFF3DA9B;
+    private static final int COLOR_ACCENT = 0xFFA2BCFF;
+    private static final int COLOR_MUTED = 0xFF8F8F8F;
+    private static final int COLOR_TEXT = 0xFFF0F0F0;
+    private static final int COLOR_BASE = 0xFFB0B0B0;
+    private static final int COLOR_CODE_BG = 0xFF1A1A1A;
 
     private final Context context;
     private final List<ChatMessage> items = new ArrayList<>();
@@ -101,9 +106,13 @@ public final class AiMessageAdapter extends RecyclerView.Adapter<AiMessageAdapte
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         ChatMessage message = items.get(position);
         holder.header.setText(headerFor(message));
-        holder.header.setTextColor(colorFor(message));
+        holder.header.setTextColor(headerColorFor(message));
+        int bodyColor = bodyColorFor(message);
+        holder.body.setTextColor(bodyColor);
         String body = message.getText();
-        holder.body.setText(body == null || body.isEmpty() ? "…" : body);
+        holder.body.setText(MarkdownSpannable.render(
+                body == null || body.isEmpty() ? "…" : body,
+                bodyColor, COLOR_MUTED, COLOR_ACCENT, COLOR_WARNING, COLOR_CODE_BG));
         holder.body.setTextIsSelectable(
                 message.getKind() == ChatMessage.Kind.ASSISTANT
                         || message.getKind() == ChatMessage.Kind.REPORT
@@ -146,15 +155,36 @@ public final class AiMessageAdapter extends RecyclerView.Adapter<AiMessageAdapte
         return tag == null || tag.trim().isEmpty() ? base : base + " · " + tag;
     }
 
-    private int colorFor(ChatMessage message) {
+    private int headerColorFor(ChatMessage message) {
         switch (message.getKind()) {
+            case USER:
+                return COLOR_ACCENT;
             case ERROR:
                 return COLOR_ERROR;
             case STEP:
             case CONFIRM:
                 return COLOR_WARNING;
             default:
-                return context.getColor(R.color.primaryColor);
+                return COLOR_MUTED;
+        }
+    }
+
+    private int bodyColorFor(ChatMessage message) {
+        switch (message.getKind()) {
+            case USER:
+            case ASSISTANT:
+            case REPORT:
+                return COLOR_TEXT;
+            case ERROR:
+                return COLOR_ERROR;
+            case STEP:
+            case CONFIRM:
+            case SYSTEM:
+                return COLOR_MUTED;
+            case PAGE:
+            case TOOL:
+            default:
+                return COLOR_BASE;
         }
     }
 

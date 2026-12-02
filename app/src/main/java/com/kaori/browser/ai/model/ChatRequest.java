@@ -44,6 +44,10 @@ public final class ChatRequest {
         return add(AiMessage.user(content));
     }
 
+    public ChatRequest addUser(String content, String imageDataUrl) {
+        return add(AiMessage.userWithImage(content, imageDataUrl));
+    }
+
     public ChatRequest addAssistant(String content) {
         return add(AiMessage.assistant(content));
     }

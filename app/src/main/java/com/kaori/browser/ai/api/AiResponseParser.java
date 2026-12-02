@@ -1,5 +1,6 @@
 package com.kaori.browser.ai.api;
 
+import com.kaori.browser.ai.model.AiModelInfo;
 import com.kaori.browser.ai.model.ChatResponse;
 import com.kaori.browser.ai.model.ToolCall;
 
@@ -8,11 +9,11 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 /**
  * Tolerant parser for the response shapes an "OpenAI-compatible" endpoint may return.
@@ -345,13 +346,23 @@ public final class AiResponseParser {
         return AiException.Kind.UNKNOWN;
     }
 
-    /** Parses the many shapes a provider may use for its model list. */
+    /** Parses model ids while preserving metadata in {@link #parseModelCatalog(String)}. */
     public static List<String> parseModels(String body) throws AiException {
+        List<AiModelInfo> catalog = parseModelCatalog(body);
+        List<String> ids = new ArrayList<>(catalog.size());
+        for (AiModelInfo model : catalog) {
+            ids.add(model.id);
+        }
+        return ids;
+    }
+
+    /** Parses explicit input-image capabilities reported by a provider model catalog. */
+    public static List<AiModelInfo> parseModelCatalog(String body) throws AiException {
         if (body == null || body.trim().isEmpty()) {
             throw new AiException(AiException.Kind.PARSE, 200, "Model list response is empty");
         }
         String trimmed = body.trim();
-        Set<String> ids = new LinkedHashSet<>();
+        Map<String, Boolean> models = new LinkedHashMap<>();
         try {
             JSONObject root = new JSONObject(trimmed);
             Object error = root.opt("error");
@@ -359,52 +370,107 @@ public final class AiResponseParser {
                 String message = errorMessage(root);
                 throw new AiException(classify(message), 0, message);
             }
-            collectModels(root.optJSONArray("data"), ids);
-            collectModels(root.optJSONArray("models"), ids);
+            collectModelCatalog(root.optJSONArray("data"), models);
+            collectModelCatalog(root.optJSONArray("models"), models);
             JSONObject data = root.optJSONObject("data");
             if (data != null) {
-                collectModels(data.optJSONArray("models"), ids);
+                collectModelCatalog(data.optJSONArray("models"), models);
+            }
+            if (models.isEmpty() && root.has("id")) {
+                JSONArray singleModel = new JSONArray();
+                singleModel.put(root);
+                collectModelCatalog(singleModel, models);
             }
         } catch (JSONException e) {
             try {
-                collectModels(new JSONArray(trimmed), ids);
+                collectModelCatalog(new JSONArray(trimmed), models);
             } catch (JSONException ignored) {
                 throw new AiException(AiException.Kind.PARSE, 200,
                         "Unable to parse the model list returned by the provider");
             }
         }
-        if (ids.isEmpty()) {
+        if (models.isEmpty()) {
             throw new AiException(AiException.Kind.PARSE, 200,
                     "The provider returned no models");
         }
-        List<String> list = new ArrayList<>(ids);
-        Collections.sort(list);
-        return list;
+
+        List<AiModelInfo> catalog = new ArrayList<>(models.size());
+        for (Map.Entry<String, Boolean> entry : models.entrySet()) {
+            catalog.add(new AiModelInfo(entry.getKey(), Boolean.TRUE.equals(entry.getValue())));
+        }
+        Collections.sort(catalog, (first, second) -> first.id.compareTo(second.id));
+        return catalog;
     }
 
-    private static void collectModels(JSONArray array, Set<String> ids) {
+    private static void collectModelCatalog(JSONArray array, Map<String, Boolean> models) {
         if (array == null) {
             return;
         }
         for (int i = 0; i < array.length(); i++) {
             Object item = array.opt(i);
+            String id = "";
+            boolean supportsImages = false;
             if (item instanceof String) {
-                String value = ((String) item).trim();
-                if (!value.isEmpty()) {
-                    ids.add(value);
-                }
+                id = ((String) item).trim();
             } else if (item instanceof JSONObject) {
                 JSONObject object = (JSONObject) item;
-                String id = firstNonEmpty(
+                id = firstNonEmpty(
                         object.optString("id", ""),
                         object.optString("name", ""),
                         object.optString("model", ""),
                         object.optString("slug", ""));
-                if (!id.isEmpty()) {
-                    ids.add(id);
-                }
+                supportsImages = supportsImageInput(object);
+            }
+            if (!id.isEmpty()) {
+                boolean alreadySupported = Boolean.TRUE.equals(models.get(id));
+                models.put(id, alreadySupported || supportsImages);
             }
         }
+    }
+
+    private static boolean supportsImageInput(JSONObject model) {
+        if (model.optBoolean("vision", false)
+                || model.optBoolean("supports_vision", false)
+                || model.optBoolean("image_input", false)) {
+            return true;
+        }
+        if (hasImageModality(model.optJSONArray("input_modalities"))
+                || hasImageModality(model.optJSONArray("modalities"))
+                || hasImageModality(model.optJSONArray("input"))
+                || hasImageModality(model.optJSONArray("supported_parameters"))) {
+            return true;
+        }
+
+        JSONObject architecture = model.optJSONObject("architecture");
+        if (architecture != null
+                && hasImageModality(architecture.optJSONArray("input_modalities"))) {
+            return true;
+        }
+        JSONObject modalityObject = model.optJSONObject("modalities");
+        if (modalityObject != null
+                && (hasImageModality(modalityObject.optJSONArray("input"))
+                || hasImageModality(modalityObject.optJSONArray("input_modalities")))) {
+            return true;
+        }
+        JSONObject capabilities = model.optJSONObject("capabilities");
+        return capabilities != null && (capabilities.optBoolean("vision", false)
+                || capabilities.optBoolean("images", false)
+                || capabilities.optBoolean("image_input", false)
+                || hasImageModality(capabilities.optJSONArray("input_modalities")));
+    }
+
+    private static boolean hasImageModality(JSONArray values) {
+        if (values == null) {
+            return false;
+        }
+        for (int i = 0; i < values.length(); i++) {
+            String value = values.optString(i, "").trim().toLowerCase(Locale.US);
+            if ("image".equals(value) || "images".equals(value)
+                    || "vision".equals(value) || "image_url".equals(value)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static String firstNonEmpty(String... values) {

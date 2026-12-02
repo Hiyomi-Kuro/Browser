@@ -19,6 +19,7 @@ import com.kaori.browser.ai.api.CancelToken;
 import com.kaori.browser.ai.chat.AiUsageStats;
 import com.kaori.browser.ai.config.AiSettings;
 import com.kaori.browser.ai.model.ChatResponse;
+import com.kaori.browser.ai.model.AiModelInfo;
 import com.kaori.browser.ai.security.ApiKeyStore;
 
 import java.util.List;
@@ -194,18 +195,20 @@ public class Fragment_AiSettings extends PreferenceFragmentCompat
         busy = true;
         toast(R.string.ai_fetching_models);
         final CancelToken token = new CancelToken();
+        final android.content.Context appContext = requireContext().getApplicationContext();
+        final AiSettings.Snapshot catalogSettings = AiSettings.load(appContext);
         AiExecutors.background().execute(() -> {
-            List<String> models = null;
+            List<AiModelInfo> models = null;
             String error = null;
             try {
-                AiClient client = AiClientFactory.createForTest(requireContext());
-                models = client.listModels(token);
+                AiClient client = AiClientFactory.createForTest(appContext);
+                models = client.listModelCatalog(token);
             } catch (AiException e) {
                 error = describe(e);
             } catch (RuntimeException e) {
                 error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             }
-            final List<String> result = models;
+            final List<AiModelInfo> result = models;
             final String failure = error;
             AiExecutors.main().execute(() -> {
                 busy = false;
@@ -217,20 +220,26 @@ public class Fragment_AiSettings extends PreferenceFragmentCompat
                     toast(R.string.ai_error_empty);
                     return;
                 }
+                AiSettings.rememberModelCatalog(appContext, catalogSettings, result);
                 showModelChooser(result);
             });
         });
     }
 
-    private void showModelChooser(List<String> models) {
+    private void showModelChooser(List<AiModelInfo> models) {
         if (!isAdded()) {
             return;
         }
-        CharSequence[] labels = models.toArray(new CharSequence[0]);
+        CharSequence[] labels = new CharSequence[models.size()];
+        for (int i = 0; i < models.size(); i++) {
+            AiModelInfo model = models.get(i);
+            labels[i] = model.supportsImages
+                    ? getString(R.string.ai_model_vision_label, model.id) : model.id;
+        }
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(getString(R.string.ai_models_fetched, models.size()))
                 .setItems(labels, (dialog, which) -> {
-                    String model = models.get(which);
+                    String model = models.get(which).id;
                     AiSettings.prefs(requireContext()).edit()
                             .putString(AiSettings.KEY_MODEL, model)
                             .apply();

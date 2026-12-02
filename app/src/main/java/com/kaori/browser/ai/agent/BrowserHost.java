@@ -1,6 +1,7 @@
 package com.kaori.browser.ai.agent;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.webkit.WebView;
 
 import java.util.List;
@@ -17,6 +18,11 @@ public interface BrowserHost {
     Activity activity();
 
     WebView currentWebView();
+
+    /** Captures the current page only if it still matches expectedUrl. */
+    default Bitmap captureCurrentPageBitmap(String expectedUrl) {
+        return null;
+    }
 
     String currentUrl();
 

@@ -15,6 +15,7 @@ public final class AgentSession {
     private long finishedAt;
     private AgentStatus status = AgentStatus.IDLE;
     private String resultSummary = "";
+    private String selectionContext = "";
     private String errorMessage = "";
     private int maxSteps = 20;
     private long deadlineMs;
@@ -36,6 +37,14 @@ public final class AgentSession {
 
     public String getTask() {
         return task;
+    }
+
+    public String getSelectionContext() {
+        return selectionContext;
+    }
+
+    public void setSelectionContext(String selectionContext) {
+        this.selectionContext = selectionContext == null ? "" : selectionContext;
     }
 
     public long getCreatedAt() {

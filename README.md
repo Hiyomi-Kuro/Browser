@@ -30,6 +30,54 @@ Browser is a lightweight Android WebView browser focused on privacy, simplicity,
 - Desktop mode
 - Night mode
 - Location, camera, and microphone controls
+- Embedded multi-connection downloader with pause/resume
+- Selection toolbar that sends selected text to the AI assistant
+- AI assistant start interface with Chat, Agent and Research in an OpenCode-style panel
+
+## AI START INTERFACE
+
+On a cold launch (and when no external URL is being opened), Browser opens the
+AI assistant directly as the start interface. The panel has three tabs:
+Chat, Agent and Research. Closing it reveals the current tab or a blank page.
+
+The panel follows the OpenCode desktop visual system:
+
+- Base `#101010`, raised surface `#151515`, border `#282828`
+- Accent `#A2BCFF`, strong blue `#3B5CF6`
+- Text `#F0F0F0` / `#B0B0B0` / `#8F8F8F`
+- Error `#F29B96`, success `#96E3A6`, warning `#F3DA9B`
+- 8dp control corners, flat surfaces, monospace metadata, sans-serif body text
+
+## EMBEDDED DOWNLOADER
+
+Browser includes an embedded downloader instead of handing HTTP downloads to the system UI.
+
+- Up to 6 parallel HTTP Range connections for large files
+- Automatic single-connection fallback when a server does not support ranges
+- Pause, resume, and cancellation with per-segment resume state
+- Foreground service so transfers continue while the browser is in the background
+- Progress and speed in the notification shade
+- Download list with open, share, delete, and clear completed
+- Files saved to Download/Browser through MediaStore
+
+The interaction follows the download UX of Chromium and Firefox; the segmented
+transfer approach follows widely used downloaders such as Aria2 and ADM. The
+implementation is original to this project.
+
+## SELECTION TO AI
+
+The WebView text-selection menu keeps its native actions (copy, select all, web
+search, share, read aloud, translate) and adds **Add to AI**.
+The selected text is not inserted into the input. A chip labeled
+**Selected text ✕** appears above the input and keeps the passage as context;
+tapping it removes the selection. The panel's three tabs remain available:
+
+- **Chat** — write a prompt or run a configured tool; tools using `{选中内容}`
+  receive the captured selection.
+- **Agent** — use the selection as the starting task or context.
+- **Research** — use the selection as the research topic or context.
+
+Editable form fields keep their normal copy/cut/paste menu.
 
 ## SAVE WEBPAGE AS MARKDOWN
 

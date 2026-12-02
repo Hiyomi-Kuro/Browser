@@ -22,10 +22,12 @@ public final class BuiltInUserScripts {
             new Definition("CopyFreedom", "userscripts/copy_freedom.user.js"),
             new Definition("CleanURL", "userscripts/clean_url.user.js"),
             new Definition("AutoExpand", "userscripts/auto_expand.user.js"),
-            new Definition("ReaderTweaks", "userscripts/reader_tweaks.user.js"),
             new Definition("SearchEnhancer", "userscripts/search_enhancer.user.js"),
             new Definition("SiteCleaner", "userscripts/site_cleaner.user.js")
     );
+
+    /** Bundled scripts removed from newer builds; existing installs are deleted once. */
+    private static final List<String> RETIRED_NAMES = Arrays.asList("ReaderTweaks");
 
     private BuiltInUserScripts() {
     }
@@ -59,6 +61,12 @@ public final class BuiltInUserScripts {
                 installed.setScript(source);
                 installed.setType(UserScript.getTypefromScript(source));
                 helper.updateScript(installed);
+            }
+        }
+
+        for (UserScript script : existing) {
+            if (NAMESPACE.equals(script.getNameSpace()) && RETIRED_NAMES.contains(script.getName())) {
+                helper.deleteScript(script.getId());
             }
         }
     }

@@ -6,6 +6,13 @@ import android.text.TextUtils;
 
 import androidx.preference.PreferenceManager;
 
+import com.kaori.browser.ai.model.AiModelInfo;
+
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
 /**
  * Typed access to the AI configuration stored in the default preferences.
  *
@@ -18,6 +25,9 @@ public final class AiSettings {
     public static final String KEY_PROVIDER = "ai_provider";
     public static final String KEY_BASE_URL = "ai_base_url";
     public static final String KEY_MODEL = "ai_model";
+    public static final String KEY_MODEL_CATALOG_PROVIDER = "ai_model_catalog_provider";
+    public static final String KEY_MODEL_CATALOG_URL = "ai_model_catalog_url";
+    public static final String KEY_VISION_MODELS = "ai_vision_models";
     public static final String KEY_TIMEOUT = "ai_timeout_seconds";
     public static final String KEY_MAX_TOKENS = "ai_max_tokens";
     public static final String KEY_MAX_STEPS = "ai_max_steps";
@@ -143,6 +153,48 @@ public final class AiSettings {
                 preferences.getBoolean(KEY_NATIVE_TOOLS, true),
                 permissionMode
         );
+    }
+
+    /** Caches explicit image-input flags from one successful, live model-catalog fetch. */
+    public static void rememberModelCatalog(Context context, Snapshot source,
+                                            List<AiModelInfo> catalog) {
+        if (context == null || source == null || catalog == null) {
+            return;
+        }
+        Set<String> visionModels = new LinkedHashSet<>();
+        for (AiModelInfo model : catalog) {
+            if (model != null && model.supportsImages && !model.id.isEmpty()) {
+                visionModels.add(model.id);
+            }
+        }
+        prefs(context).edit()
+                .putString(KEY_MODEL_CATALOG_PROVIDER, source.provider)
+                .putString(KEY_MODEL_CATALOG_URL, source.modelsUrl())
+                .putStringSet(KEY_VISION_MODELS, visionModels)
+                .apply();
+    }
+
+    /** True only when the selected model was explicitly marked image-capable by its catalog. */
+    public static boolean selectedModelSupportsVision(Context context) {
+        if (context == null) {
+            return false;
+        }
+        SharedPreferences preferences = prefs(context);
+        Snapshot current = from(preferences);
+        if (!current.hasModel()
+                || !current.provider.equals(trim(preferences.getString(
+                KEY_MODEL_CATALOG_PROVIDER, "")))
+                || !current.modelsUrl().equals(trim(preferences.getString(
+                KEY_MODEL_CATALOG_URL, "")))) {
+            return false;
+        }
+        Set<String> visionModels;
+        try {
+            visionModels = preferences.getStringSet(KEY_VISION_MODELS, Collections.emptySet());
+        } catch (ClassCastException ignored) {
+            return false;
+        }
+        return visionModels != null && visionModels.contains(current.model);
     }
 
     private static int readInt(SharedPreferences preferences, String key, int fallback, int min, int max) {

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -45,6 +46,7 @@ import com.kaori.browser.ai.chat.AiChatSession;
 import com.kaori.browser.ai.chat.AiChatPrompt;
 import com.kaori.browser.ai.chat.ChatMessage;
 import com.kaori.browser.ai.chat.ChatTool;
+import com.kaori.browser.ai.chat.SelectionContext;
 import com.kaori.browser.ai.config.AiSettings;
 import com.kaori.browser.ai.model.ChatResponse;
 import com.kaori.browser.ai.reader.PageContentExtractor;
@@ -105,6 +107,7 @@ public final class AiPanelController implements AgentController.Listener,
     private AgentSession agentSession;
     private ResearchEngine researchEngine;
 
+    private String pendingSelection;
     private Mode mode = Mode.CHAT;
     private ChatMessage streamingMessage;
     private int streamingIndex = -1;
@@ -132,13 +135,43 @@ public final class AiPanelController implements AgentController.Listener,
             build();
         }
         refreshModelChip();
+        if (chipGroup != null) {
+            rebuildChips();
+        }
         if (!dialog.isShowing()) {
             dialog.show();
         }
         attachKeyboardInsets();
     }
 
+    public void showWithSelection(String selection) {
+        String value = selection == null ? "" : selection.trim();
+        if (value.isEmpty()) {
+            show();
+            return;
+        }
+        pendingSelection = value;
+        show();
+        if (!isVisible()) {
+            pendingSelection = null;
+            return;
+        }
+        selectChatMode();
+        rebuildChips();
+    }
+
+    private void selectChatMode() {
+        if (modeTabs != null && modeTabs.getTabCount() > 0) {
+            TabLayout.Tab tab = modeTabs.getTabAt(0);
+            if (tab != null) {
+                tab.select();
+            }
+        }
+    }
+
+
     public void dismiss() {
+        pendingSelection = null;
         if (dialog != null && dialog.isShowing()) {
             dialog.dismiss();
         }
@@ -206,6 +239,7 @@ public final class AiPanelController implements AgentController.Listener,
         dialog = new BottomSheetDialog(activity);
         View view = LayoutInflater.from(activity).inflate(R.layout.dialog_ai_panel, null);
         dialog.setContentView(view);
+        dialog.setOnDismissListener(d -> pendingSelection = null);
         panelRoot = view;
 
         if (dialog.getWindow() != null) {
@@ -213,6 +247,7 @@ public final class AiPanelController implements AgentController.Listener,
             // window must not resize as well or the keyboard offset would apply twice.
             dialog.getWindow().setSoftInputMode(
                     WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+            dialog.getWindow().setDimAmount(0f);
         }
 
         dialog.setOnShowListener(d -> {
@@ -224,7 +259,9 @@ public final class AiPanelController implements AgentController.Listener,
             if (sheet instanceof FrameLayout) {
                 android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
                 FrameLayout frame = (FrameLayout) sheet;
-                frame.getLayoutParams().height = (int) (metrics.heightPixels * 0.92f);
+                frame.getLayoutParams().height = metrics.heightPixels;
+                frame.setBackgroundColor(activity.getColor(R.color.oc_bg_base));
+                frame.setElevation(0f);
                 frame.requestLayout();
                 BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(frame);
                 behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
@@ -352,10 +389,19 @@ public final class AiPanelController implements AgentController.Listener,
             // themselves are editable in AI settings.
             addChip(R.string.ai_tools, v -> showToolChooser());
         }
+        if (pendingSelection != null && !pendingSelection.trim().isEmpty()) {
+            addChip(R.string.ai_selection_chip, v -> clearPendingSelection());
+        }
         addChip(R.string.ai_tasks, v -> showTaskHistory());
         addChip(R.string.ai_clear, v -> clearConversation());
         addChip(R.string.ai_copy, v -> copyLast());
         addChip(R.string.ai_save, v -> saveArtifact());
+    }
+
+    private void clearPendingSelection() {
+        pendingSelection = null;
+        rebuildChips();
+        toast(R.string.ai_selection_cleared);
     }
 
     private void showToolChooser() {
@@ -384,21 +430,27 @@ public final class AiPanelController implements AgentController.Listener,
             return;
         }
         if (tool.usesSelection()) {
-            captureSelection(selection -> {
-                if (selection.trim().isEmpty()) {
-                    toast(R.string.ai_selection_empty);
-                    return;
-                }
+            String selection = pendingSelection;
+            if (selection == null || selection.trim().isEmpty()) {
+                captureSelection(captured -> {
+                    if (captured.trim().isEmpty()) {
+                        toast(R.string.ai_selection_empty);
+                        return;
+                    }
+                    String prompt = tool.resolvePrompt(captured, targetLanguage());
+                    readPage(() -> sendChat(prompt, false));
+                });
+            } else {
                 String prompt = tool.resolvePrompt(selection, targetLanguage());
-                readPage(() -> sendChat(prompt));
-            });
+                readPage(() -> sendChat(prompt, false));
+            }
             return;
         }
         String prompt = tool.resolvePrompt("", targetLanguage());
         if (prompt.trim().isEmpty()) {
             readPage(null);
         } else {
-            readPage(() -> sendChat(prompt));
+            readPage(() -> sendChat(prompt, false));
         }
     }
 
@@ -420,10 +472,26 @@ public final class AiPanelController implements AgentController.Listener,
     private void addChip(int textRes, View.OnClickListener listener) {
         Chip chip = new Chip(activity);
         chip.setText(textRes);
+        chip.setTextSize(12f);
+        chip.setTextColor(activity.getColor(R.color.oc_text_base));
+        chip.setChipBackgroundColor(ColorStateList.valueOf(
+                activity.getColor(R.color.oc_surface_overlay)));
+        chip.setChipStrokeColor(ColorStateList.valueOf(
+                activity.getColor(R.color.oc_border)));
+        chip.setChipStrokeWidth(dp(1));
+        chip.setChipCornerRadius(dp(7));
+        chip.setChipMinHeight(dp(30));
+        chip.setEnsureMinTouchTargetSize(false);
+        chip.setCheckedIconVisible(false);
+        chip.setCloseIconVisible(false);
         chip.setClickable(true);
         chip.setFocusable(true);
         chip.setOnClickListener(listener);
         chipGroup.addView(chip);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
 
     // ---------------------------------------------------------------- chat
@@ -443,6 +511,13 @@ public final class AiPanelController implements AgentController.Listener,
     }
 
     private void sendChat(String text) {
+        sendChat(text, true);
+    }
+
+    private void sendChat(String text, boolean includeSelection) {
+        String prompt = includeSelection
+                ? SelectionContext.append(text, pendingSelection)
+                : text;
         if (chatService.isBusy()) {
             toast(R.string.ai_thinking);
             return;
@@ -467,8 +542,8 @@ public final class AiPanelController implements AgentController.Listener,
         streamingIndex = adapter.getItemCount() - 1;
         setChatBusy(true);
 
-        chatService.send(activity, chatSession, text, chatSession.getPage() != null,
-                new AiChatService.Listener() {
+        chatService.send(activity, chatSession, prompt, chatSession.getPage() != null,
+                host, host.currentUrl(), new AiChatService.Listener() {
                     @Override
                     public void onStarted() {
                         setChatBusy(true);
@@ -552,7 +627,7 @@ public final class AiPanelController implements AgentController.Listener,
             toast(R.string.ai_thinking);
             return;
         }
-        readPage(() -> sendChat(instruction));
+        readPage(() -> sendChat(instruction, false));
     }
 
     private void explainSelection() {
@@ -568,7 +643,7 @@ public final class AiPanelController implements AgentController.Listener,
                         toast(R.string.ai_selection_empty);
                         return;
                     }
-                    readPage(() -> sendChat(AiChatPrompt.explainInstruction(selection)));
+                    readPage(() -> sendChat(AiChatPrompt.explainInstruction(selection), false));
                 });
     }
 
@@ -609,6 +684,7 @@ public final class AiPanelController implements AgentController.Listener,
         append(new ChatMessage(ChatMessage.Kind.USER, task));
 
         agentSession = new AgentSession(task);
+        agentSession.setSelectionContext(pendingSelection);
         // Work mode has no step or time limit; the planner prompt requires convergence.
         agentSession.setMaxSteps(0);
         agentSession.setDeadlineMs(0);
@@ -710,7 +786,7 @@ public final class AiPanelController implements AgentController.Listener,
         if (researchEngine == null) {
             researchEngine = new ResearchEngine(activity, host, this, this);
         }
-        if (!researchEngine.start(topic)) {
+        if (!researchEngine.start(topic, pendingSelection)) {
             append(new ChatMessage(ChatMessage.Kind.ERROR,
                     activity.getString(R.string.ai_agent_status_failed, "start")));
             return;

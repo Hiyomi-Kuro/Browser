@@ -5,7 +5,6 @@ import android.util.Log;
 import android.webkit.WebView;
 
 import com.kaori.browser.database.UserScript;
-import com.kaori.browser.view.NinjaToast;
 import com.kaori.browser.view.NinjaWebView;
 
 import org.json.JSONObject;
@@ -103,10 +102,6 @@ public final class UserScriptExecutor {
                 }
             } catch (IOException e) {
                 Log.w(TAG, "@require failed for " + script.getName(), e);
-                view.post(() -> NinjaToast.show(
-                        view.getContext(),
-                        "@require: " + e.getMessage()
-                ));
                 return;
             }
 

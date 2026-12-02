@@ -73,4 +73,11 @@ public class AiChatPromptTest {
         assertTrue(AiChatPrompt.explainInstruction("term").contains("term"));
         assertTrue(AiChatPrompt.extractInstruction("").contains("Markdown table"));
     }
+    @Test
+    public void explicitPromptKeepsHiddenContext() {
+        assertEquals("visible + context",
+                AiChatPrompt.effectiveUserPrompt("visible", "visible + context"));
+        assertEquals("visible", AiChatPrompt.effectiveUserPrompt("visible", "  "));
+    }
+
 }

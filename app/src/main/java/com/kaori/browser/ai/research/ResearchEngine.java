@@ -62,6 +62,10 @@ public final class ResearchEngine implements AgentController.Listener {
     }
 
     public boolean start(String topic) {
+        return start(topic, "");
+    }
+
+    public boolean start(String topic, String selectionContext) {
         if (isRunning()) {
             return false;
         }
@@ -72,6 +76,7 @@ public final class ResearchEngine implements AgentController.Listener {
         task.setStatus(AgentStatus.RUNNING);
 
         session = new AgentSession(buildResearchPrompt(topic, language));
+        session.setSelectionContext(selectionContext);
         session.setResearch(true);
         session.setMaxSteps(ResearchOptions.UNLIMITED);
         session.setDeadlineMs(0);

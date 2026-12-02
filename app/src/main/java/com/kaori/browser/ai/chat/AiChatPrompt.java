@@ -74,6 +74,19 @@ public final class AiChatPrompt {
     }
 
     /** Recent conversational turns, oldest first, bounded by count and characters. */
+    /**
+     * Chooses the prompt actually sent to the model. Visible chat history can omit
+     * hidden context such as an attached selected passage, so a non-empty explicit
+     * prompt always wins.
+     */
+    public static String effectiveUserPrompt(String historyText, String explicitPrompt) {
+        String prompt = explicitPrompt == null ? "" : explicitPrompt;
+        if (!prompt.trim().isEmpty()) {
+            return prompt;
+        }
+        return historyText == null ? "" : historyText;
+    }
+
     public static List<AiMessage> history(List<ChatMessage> messages, int maxMessages, int maxChars) {
         List<AiMessage> result = new ArrayList<>();
         if (messages == null || messages.isEmpty()) {

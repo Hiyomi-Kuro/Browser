@@ -34,6 +34,9 @@ import java.util.regex.Pattern;
 import com.kaori.browser.browser.DataURIParser;
 import com.kaori.browser.database.RecordAction;
 import com.kaori.browser.R;
+import com.kaori.browser.download.DownloadCenter;
+import com.kaori.browser.download.DownloadNotifications;
+import com.kaori.browser.download.DownloadRequest;
 import com.kaori.browser.browser.JavaScriptInterface;
 import com.kaori.browser.search.SearchEngineManager;
 import com.kaori.browser.view.NinjaToast;
@@ -66,6 +69,11 @@ public class BrowserUnit {
     }
 
     public static void download(final Context context, final WebView webview, final String url, final String contentDisposition, final String mimeType) {
+        download(context, webview, url, contentDisposition, mimeType,
+                webview.getSettings().getUserAgentString(), webview.getUrl());
+    }
+
+    public static void download(final Context context, final WebView webview, final String url, final String contentDisposition, final String mimeType, final String userAgent, final String referer) {
         String filename = HelperUnit.guessFileName(url, contentDisposition, mimeType); // replaces URLUtil.guessFileName(url, contentDisposition, mimeType)
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context);
         View dialogView = View.inflate(context, R.layout.dialog_edit_extension, null);
@@ -106,6 +114,19 @@ public class BrowserUnit {
                             fos.close();
                             HelperUnit.openDialogDownloads(context);
                         } else BackupUnit.requestPermission(activity);
+                    } else if (url.startsWith(URL_SCHEME_HTTP) || url.startsWith(URL_SCHEME_HTTPS)) {
+                        DownloadNotifications.requestPermissionIfNeeded(activity);
+                        String cookie = CookieManager.getInstance().getCookie(url);
+                        String pageUrl = referer == null || referer.isEmpty() ? url : referer;
+                        DownloadRequest downloadRequest = new DownloadRequest(
+                                url,
+                                finalFilename,
+                                mimeType,
+                                userAgent,
+                                cookie,
+                                pageUrl);
+                        DownloadCenter.get(context).enqueue(downloadRequest);
+                        Toast.makeText(context, R.string.download_added, Toast.LENGTH_SHORT).show();
                     } else {
                         DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
                         CookieManager cookieManager = CookieManager.getInstance();

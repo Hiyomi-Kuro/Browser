@@ -3,54 +3,73 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="?attr/colorSurface">
+    android:background="@color/oc_bg_base"
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="16dp"
+        android:paddingTop="10dp"
         android:paddingEnd="8dp"
-        android:paddingTop="8dp">
+        android:paddingBottom="8dp">
 
         <TextView
             android:id="@+id/ai_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:fontFamily="sans-serif"
+            android:letterSpacing="0.02"
             android:text="@string/ai_title"
-            android:textStyle="bold"
+            android:textColor="@color/oc_text_strong"
             android:textSize="16sp"
-            android:textColor="?android:attr/textColorPrimary" />
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/ai_model_chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxWidth="150dp"
-            android:maxLines="1"
+            android:layout_marginEnd="6dp"
             android:ellipsize="end"
-            android:textSize="11sp"
-            android:textColor="?android:attr/textColorSecondary" />
+            android:fontFamily="monospace"
+            android:maxLines="1"
+            android:maxWidth="150dp"
+            android:textColor="@color/oc_text_muted"
+            android:textSize="10sp" />
 
         <ImageButton
             android:id="@+id/ai_close"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="?attr/actionBarItemBackground"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/ai_close"
-            android:src="@drawable/icon_close_light" />
+            android:padding="10dp"
+            android:src="@drawable/icon_close_light"
+            android:tint="@color/oc_text_muted" />
 
     </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/oc_border" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/ai_mode_tabs"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="42dp"
+        android:background="@color/oc_bg_base"
         app:tabGravity="fill"
-        app:tabMode="fixed">
+        app:tabIndicatorColor="@color/oc_accent"
+        app:tabIndicatorHeight="1dp"
+        app:tabMode="fixed"
+        app:tabRippleColor="@null"
+        app:tabSelectedTextColor="@color/oc_text_strong"
+        app:tabTextAppearance="@style/TextAppearance.OpenCode.Tab"
+        app:tabTextColor="@color/oc_text_muted">
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
@@ -69,14 +88,22 @@
 
     </com.google.android.material.tabs.TabLayout>
 
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/oc_border" />
+
     <LinearLayout
         android:id="@+id/ai_control_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:background="@color/oc_bg_base"
         android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="16dp"
+        android:paddingTop="2dp"
         android:paddingEnd="8dp"
+        android:paddingBottom="2dp"
         android:visibility="gone">
 
         <TextView
@@ -84,9 +111,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:fontFamily="monospace"
             android:maxLines="2"
-            android:textSize="12sp"
-            android:textColor="?android:attr/textColorSecondary" />
+            android:textColor="@color/oc_text_muted"
+            android:textSize="11sp" />
 
         <Button
             android:id="@+id/ai_btn_start"
@@ -95,6 +123,8 @@
             android:layout_height="wrap_content"
             android:minWidth="0dp"
             android:text="@string/ai_agent_start"
+            android:textAllCaps="false"
+            android:textColor="@color/oc_accent"
             android:textSize="12sp" />
 
         <Button
@@ -104,6 +134,8 @@
             android:layout_height="wrap_content"
             android:minWidth="0dp"
             android:text="@string/ai_agent_pause"
+            android:textAllCaps="false"
+            android:textColor="@color/oc_text_muted"
             android:textSize="12sp"
             android:visibility="gone" />
 
@@ -114,16 +146,20 @@
             android:layout_height="wrap_content"
             android:minWidth="0dp"
             android:text="@string/ai_agent_stop"
+            android:textAllCaps="false"
+            android:textColor="@color/oc_error"
             android:textSize="12sp"
             android:visibility="gone" />
 
     </LinearLayout>
+
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/ai_messages"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:background="@color/oc_bg_base"
         android:clipToPadding="false"
         android:paddingTop="4dp"
         android:paddingBottom="4dp"
@@ -132,28 +168,34 @@
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
+        android:background="@color/oc_bg_base"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
         android:scrollbars="none">
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/ai_chips"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:singleLine="true"
-            app:chipSpacingHorizontal="6dp" />
+            app:chipSpacingHorizontal="6dp"
+            app:singleLine="true" />
 
     </HorizontalScrollView>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_oc_input"
         android:gravity="bottom"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
         android:paddingTop="4dp"
-        android:paddingBottom="8dp">
+        android:paddingEnd="6dp"
+        android:paddingBottom="4dp">
 
         <EditText
             android:id="@+id/ai_input"
@@ -161,32 +203,41 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@android:color/transparent"
+            android:fontFamily="sans-serif"
             android:hint="@string/ai_input_hint"
             android:imeOptions="actionSend"
             android:inputType="textMultiLine|textCapSentences"
             android:maxLines="4"
-            android:minHeight="44dp"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textColorHint="?colorHint"
+            android:minHeight="40dp"
+            android:paddingStart="6dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="8dp"
+            android:textColor="@color/oc_text_strong"
+            android:textColorHint="@color/oc_text_faint"
             android:textSize="14sp" />
 
         <ImageButton
             android:id="@+id/ai_send"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/actionBarItemBackground"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_oc_send"
             android:contentDescription="@string/ai_send"
-            android:padding="10dp"
-            android:src="@drawable/icon_ai_send" />
+            android:padding="9dp"
+            android:src="@drawable/icon_ai_send"
+            android:tint="@color/oc_bg_base" />
 
         <ImageButton
             android:id="@+id/ai_stop_generation"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/actionBarItemBackground"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/ai_stop"
-            android:padding="12dp"
+            android:padding="10dp"
             android:src="@drawable/icon_close_light"
+            android:tint="@color/oc_text_muted"
             android:visibility="gone" />
 
     </LinearLayout>

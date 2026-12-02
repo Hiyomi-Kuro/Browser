@@ -1,8 +1,10 @@
 package com.kaori.browser.ai.api;
 
 import com.kaori.browser.ai.model.ChatRequest;
+import com.kaori.browser.ai.model.AiModelInfo;
 import com.kaori.browser.ai.model.ChatResponse;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -21,6 +23,19 @@ public interface AiClient {
             throws AiException;
 
     List<String> listModels(CancelToken token) throws AiException;
+
+    /**
+     * Returns model IDs with only the image-input capabilities explicitly advertised by
+     * the provider. Implementations that expose IDs only remain text-only by default.
+     */
+    default List<AiModelInfo> listModelCatalog(CancelToken token) throws AiException {
+        List<String> ids = listModels(token);
+        List<AiModelInfo> catalog = new ArrayList<>(ids.size());
+        for (String id : ids) {
+            catalog.add(new AiModelInfo(id, false));
+        }
+        return catalog;
+    }
 
     ChatResponse testConnection(CancelToken token) throws AiException;
 }

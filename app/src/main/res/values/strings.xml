@@ -163,6 +163,18 @@
 
     <string name="setting_title_userAgent">Custom user agent</string>
     <string name="setting_enter_userAgent">Enter user agent</string>
+    <string name="setting_title_desktop_sites">Desktop websites</string>
+    <string name="setting_summary_desktop_sites">Use a Chrome desktop layout for listed domains and their subdomains. Tap a site to remove it.</string>
+    <string name="setting_desktop_sites_empty">No desktop sites are configured yet.</string>
+    <string name="setting_desktop_sites_add_title">Add desktop site</string>
+    <string name="setting_desktop_sites_add">Add</string>
+    <string name="setting_desktop_sites_input_hint">example.com</string>
+    <string name="setting_desktop_sites_input_message">Enter a domain or website URL. Its subdomains will also use desktop mode.</string>
+    <string name="setting_desktop_sites_remove_title">Remove desktop site?</string>
+    <string name="setting_desktop_sites_remove_message">Remove %1$s from the desktop sites list?</string>
+    <string name="setting_desktop_sites_invalid">Enter a valid domain or website URL.</string>
+    <string name="setting_desktop_sites_duplicate">%1$s is already in the list.</string>
+    <string name="setting_desktop_sites_added">Added %1$s. It will apply when the site next loads.</string>
 
     <string name="setting_title_fingerPrint">Fingerprint protection</string>
     <string name="setting_title_whitelist">Exceptions</string>
@@ -288,6 +300,9 @@
     <string name="ai_need_key">Add an API key in AI settings.</string>
     <string name="ai_need_model">Select a model in AI settings.</string>
     <string name="ai_selection_empty">Select some text on the page first</string>
+    <string name="ai_selection_action">Add to AI</string>
+    <string name="ai_selection_chip">Selected text ✕</string>
+    <string name="ai_selection_cleared">Selected text cleared</string>
     <string name="ai_label_you">You</string>
     <string name="ai_label_ai">AI</string>
     <string name="ai_label_page">Page</string>
@@ -381,6 +396,7 @@
     <string name="ai_test_models_ok">%1$d models available</string>
     <string name="ai_opencode_notice">OpenCode Go is documented as a coding-agent subscription and its traffic is monitored for abuse. Verify its current terms before using it for general web reading or automation; otherwise configure another provider that allows this use.</string>
     <string name="ai_models_fetched">%1$d models found</string>
+    <string name="ai_model_vision_label">%1$s · image input</string>
     <string name="ai_key_saved">API key encrypted and saved</string>
     <string name="ai_key_failed">Unable to encrypt the API key</string>
     <string name="ai_key_cleared">API key removed</string>
@@ -419,4 +435,40 @@
     <string name="ai_continuing">Answer is long · continuing (%1$d)…</string>
     <string name="ai_segment_done">Segment %1$d/%2$d done…</string>
     <string name="ai_segment_failed">Segment %1$d/%2$d failed · continuing…</string>
+    <!-- Embedded downloads -->
+    <string name="downloads_title">Downloads</string>
+    <string name="download_empty">No downloads yet</string>
+    <string name="download_empty_hint">Files downloaded from the browser will appear here.</string>
+    <string name="download_status_queued">Queued</string>
+    <string name="download_status_downloading">%1$s / %2$s · %3$s</string>
+    <string name="download_status_downloading_unknown">%1$s · %2$s</string>
+    <string name="download_status_paused">Paused · %1$s / %2$s</string>
+    <string name="download_status_paused_unknown">Paused · %1$s</string>
+    <string name="download_status_completed">Completed · %1$s</string>
+    <string name="download_status_failed">Failed: %1$s</string>
+    <string name="download_status_canceled">Canceled</string>
+    <string name="download_action_pause">Pause</string>
+    <string name="download_action_resume">Resume</string>
+    <string name="download_action_open">Open</string>
+    <string name="download_action_cancel">Cancel download</string>
+    <string name="download_action_share">Share</string>
+    <string name="download_action_delete">Delete</string>
+    <string name="download_delete_title">Delete download?</string>
+    <string name="download_delete_message">Remove “%1$s” from the download list?</string>
+    <string name="download_delete_active_message">Cancel the download and remove “%1$s”?</string>
+    <string name="download_clear_completed">Clear completed</string>
+    <string name="download_cleared">%1$d download(s) cleared</string>
+    <string name="download_added">Added to downloads</string>
+    <string name="download_no_app">No app can open this file</string>
+    <string name="download_file_missing">The downloaded file is no longer available</string>
+    <string name="download_channel_progress">Downloads in progress</string>
+    <string name="download_channel_progress_desc">Shows progress while files are downloading.</string>
+    <string name="download_channel_done">Download complete</string>
+    <string name="download_channel_done_desc">Notifies when a file has finished downloading.</string>
+    <string name="download_notification_waiting">Preparing download</string>
+    <string name="download_notification_queued">%1$d download(s) queued</string>
+    <string name="download_notification_progress">%1$d%% · %2$s · %3$s / %4$s</string>
+    <string name="download_notification_progress_unknown">%1$s · %2$s</string>
+    <string name="download_notification_more">%1$d more</string>
+    <string name="download_notification_complete">Download complete</string>
 </resources>

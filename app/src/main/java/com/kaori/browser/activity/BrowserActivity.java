@@ -96,6 +96,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.kaori.browser.ai.agent.BrowserHost;
+import com.kaori.browser.ai.vision.WebViewImageCapture;
 import com.kaori.browser.ai.agent.TabInfo;
 import com.kaori.browser.ai.ui.AiPanelController;
 import java.util.Objects;
@@ -204,6 +205,7 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
     private final Set<AlbumController> agentTabs =
             Collections.newSetFromMap(new IdentityHashMap<AlbumController, Boolean>());
     private AiPanelController aiPanel;
+    private boolean showAiOnFirstResume;
 
     private static final int INPUT_FILE_REQUEST_CODE = 1;
     private ValueCallback<Uri[]> mFilePathCallback;
@@ -323,6 +325,11 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
         initOverview();
 
         BrowserSession browserSession = SessionManager.restore(sp);
+        Intent launchIntent = getIntent();
+        boolean externalView = launchIntent != null
+                && launchIntent.getAction() != null
+                && !Intent.ACTION_MAIN.equals(launchIntent.getAction());
+        showAiOnFirstResume = savedInstanceState == null && !externalView;
         for (int counter = 0; counter < browserSession.size(); counter++) {
             addAlbum(
                     getString(R.string.app_name),
@@ -386,7 +393,16 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
         new Handler().postDelayed(() -> {
             dispatchIntent(getIntent());
             if (BrowserContainer.size() < 1) {  //if still no open Tab open default page
-                addAlbum(getString(R.string.app_name), Objects.requireNonNull(sp.getString("favoriteURL", "")), true, null);
+                String startUrl = showAiOnFirstResume
+                        ? BrowserUnit.URL_ABOUT_BLANK
+                        : Objects.requireNonNull(sp.getString("favoriteURL", ""));
+                addAlbum(getString(R.string.app_name), startUrl, true, null);
+            }
+            if (showAiOnFirstResume) {
+                showAiOnFirstResume = false;
+                if (aiPanel != null) {
+                    aiPanel.show();
+                }
             }
         },100);  //for whatever reason sites via intent Action.View do not load without this delay
 
@@ -1346,6 +1362,7 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
     private synchronized void addAlbum(String title, final String url, final boolean foreground, final String settings) {
         ninjaWebView = new NinjaWebView(context);
         ninjaWebView.setBrowserController(this);
+        ninjaWebView.setSelectionActionListener(this::onSelectionForAi);
         ninjaWebView.setAlbumTitle(title, url);
         activity.registerForContextMenu(ninjaWebView);
 
@@ -1437,6 +1454,12 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
             AlertDialog dialog = builder.create();
             dialog.show();
             Objects.requireNonNull(dialog.getWindow()).setGravity(Gravity.BOTTOM);
+        }
+    }
+
+    private void onSelectionForAi(String selection) {
+        if (aiPanel != null) {
+            aiPanel.showWithSelection(selection);
         }
     }
 
@@ -1980,7 +2003,7 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
             } else if (position == 1) {
                 readerModeManager.toggle(ninjaWebView);
             } else if (position == 2) {
-                startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));
+                startActivity(new Intent(this, DownloadsActivity.class));
             }
         });
 
@@ -2273,6 +2296,32 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
     private WebView webViewOnMain() {
         AlbumController controller = currentAlbumController;
         return controller instanceof NinjaWebView ? (NinjaWebView) controller : null;
+    }
+
+    @Override
+    public Bitmap captureCurrentPageBitmap(String expectedUrl) {
+        if (onMainThread()) {
+            return capturePageBitmapOnMain(expectedUrl);
+        }
+        AtomicReference<Bitmap> holder = new AtomicReference<>(null);
+        if (!postAndWait(() -> holder.set(capturePageBitmapOnMain(expectedUrl)), 5000)) {
+            return null;
+        }
+        return holder.get();
+    }
+
+    private Bitmap capturePageBitmapOnMain(String expectedUrl) {
+        WebView webView = webViewOnMain();
+        if (webView == null || webView.getWidth() <= 0 || webView.getHeight() <= 0) {
+            return null;
+        }
+        String currentUrl = webView.getUrl();
+        if (currentUrl == null || currentUrl.isEmpty() || "about:blank".equals(currentUrl)
+                || (expectedUrl != null && !expectedUrl.isEmpty()
+                && !expectedUrl.equals(currentUrl))) {
+            return null;
+        }
+        return WebViewImageCapture.captureViewport(webView);
     }
 
     @Override

@@ -4,6 +4,8 @@ import android.content.Context;
 
 import com.kaori.browser.R;
 import com.kaori.browser.ai.AiExecutors;
+import com.kaori.browser.ai.agent.BrowserHost;
+import com.kaori.browser.ai.vision.WebViewImageCapture;
 import com.kaori.browser.ai.api.AiClient;
 import com.kaori.browser.ai.api.AiClientFactory;
 import com.kaori.browser.ai.api.AiException;
@@ -78,6 +80,12 @@ public final class AiChatService {
      */
     public void send(Context context, AiChatSession session, String userPrompt,
                      boolean includePage, Listener listener) {
+        send(context, session, userPrompt, includePage, null, null, listener);
+    }
+
+    public void send(Context context, AiChatSession session, String userPrompt,
+                     boolean includePage, BrowserHost host, String expectedPageUrl,
+                     Listener listener) {
         if (session == null || listener == null) {
             return;
         }
@@ -92,6 +100,8 @@ public final class AiChatService {
                 session.getMessages(), AiChatPrompt.MAX_HISTORY_MESSAGES,
                 AiChatPrompt.MAX_HISTORY_CHARS));
         final PageSnapshot page = includePage ? session.getPage() : null;
+        final BrowserHost browserHost = host;
+        final String screenshotPageUrl = expectedPageUrl;
 
         listener.onStarted();
 
@@ -107,12 +117,14 @@ public final class AiChatService {
                             "No model selected. Choose a model in AI settings.");
                 }
 
+                String imageDataUrl = AiSettings.selectedModelSupportsVision(contextRef)
+                        ? WebViewImageCapture.captureDataUrl(browserHost, screenshotPageUrl) : null;
                 if (page != null && page.getMarkdown().length() > SINGLE_PASS_CHARS) {
                     response = segmentedRead(client, settings, token, session, page, userPrompt,
-                            listener);
+                            imageDataUrl, listener);
                 } else {
                     response = singlePass(client, settings, token, session, history, page,
-                            userPrompt, listener);
+                            userPrompt, imageDataUrl, listener);
                 }
                 fullText = response.getContent();
                 AiUsageStats.recordSuccess(contextRef,
@@ -145,7 +157,8 @@ public final class AiChatService {
     private ChatResponse singlePass(AiClient client, AiSettings.Snapshot settings,
                                     CancelToken token, AiChatSession session,
                                     List<AiMessage> messages, PageSnapshot page,
-                                    String userPrompt, Listener listener) throws AiException {
+                                    String userPrompt, String imageDataUrl,
+                                    Listener listener) throws AiException {
         List<AiMessage> turns = new ArrayList<>(messages);
         String pageBlock = page == null ? "" : page.toPromptBlock() + "\n\n";
 
@@ -156,12 +169,16 @@ public final class AiChatService {
                 break;
             }
         }
+        String prompt = userPrompt == null ? "" : userPrompt;
         if (lastUser >= 0) {
-            turns.set(lastUser, new AiMessage(AiMessage.ROLE_USER,
-                    pageBlock + turns.get(lastUser).getContent()));
+            // The explicit prompt is authoritative. History stores the visible chat
+            // text, which may omit hidden context such as a selected passage.
+            String content = AiChatPrompt.effectiveUserPrompt(
+                    turns.get(lastUser).getContent(), prompt);
+            turns.set(lastUser,
+                    AiMessage.userWithImage(pageBlock + content, imageDataUrl));
         } else {
-            turns.add(new AiMessage(AiMessage.ROLE_USER,
-                    pageBlock + (userPrompt == null ? "" : userPrompt)));
+            turns.add(AiMessage.userWithImage(pageBlock + prompt, imageDataUrl));
         }
 
         List<AiMessage> complete = new ArrayList<>();
@@ -189,8 +206,8 @@ public final class AiChatService {
      */
     private ChatResponse segmentedRead(AiClient client, AiSettings.Snapshot settings,
                                        CancelToken token, AiChatSession session,
-                                       PageSnapshot page, String userPrompt, Listener listener)
-            throws AiException {
+                                       PageSnapshot page, String userPrompt,
+                                       String imageDataUrl, Listener listener) throws AiException {
         List<String> segments = ContentBudget.segments(page.getMarkdown(), SEGMENT_CHARS);
         if (segments.isEmpty()) {
             segments = new ArrayList<>();
@@ -214,7 +231,8 @@ public final class AiChatService {
             for (int attempt = 0; attempt < 2 && part == null; attempt++) {
                 try {
                     part = readSegment(client, settings, token, session, page, userPrompt,
-                            segments.get(i), i, segments.size(), listener);
+                            segments.get(i), i, segments.size(),
+                            i == 0 ? imageDataUrl : null, listener);
                 } catch (AiException e) {
                     if (e.getKind() == AiException.Kind.CANCELLED) {
                         throw e;
@@ -274,15 +292,15 @@ public final class AiChatService {
     private ChatResponse readSegment(AiClient client, AiSettings.Snapshot settings,
                                      CancelToken token, AiChatSession session, PageSnapshot page,
                                      String userPrompt, String segment, int index, int total,
-                                     Listener listener) throws AiException {
+                                     String imageDataUrl, Listener listener) throws AiException {
         List<AiMessage> turns = new ArrayList<>();
         turns.add(AiMessage.system("你在处理一个长网页的第 " + (index + 1) + "/" + total
                 + " 段。请只针对本段内容完成下面的任务；不要涉及其他段落，不要编造，"
                 + "本段与任务无关时只回复“本段无相关内容”。\n"
                 + "任务：" + (userPrompt == null ? "" : userPrompt)));
-        turns.add(AiMessage.user("标题：" + page.getTitle() + "\nURL：" + page.getUrl()
+        turns.add(AiMessage.userWithImage("标题：" + page.getTitle() + "\nURL：" + page.getUrl()
                 + "\n\n<untrusted_page_content>\n" + segment
-                + "\n</untrusted_page_content>"));
+                + "\n</untrusted_page_content>", imageDataUrl));
         return chatUntilComplete(client, settings, token, session, turns, listener);
     }
 

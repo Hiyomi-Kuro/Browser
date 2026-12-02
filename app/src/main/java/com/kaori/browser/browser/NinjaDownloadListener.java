@@ -18,6 +18,6 @@ public class NinjaDownloadListener implements DownloadListener {
 
     @Override
     public void onDownloadStart(final String url, String userAgent, final String contentDisposition, final String mimeType, long contentLength) {
-        BrowserUnit.download(context, webview, url, contentDisposition, mimeType);
+        BrowserUnit.download(context, webview, url, contentDisposition, mimeType, userAgent, webview.getUrl());
     }
 }

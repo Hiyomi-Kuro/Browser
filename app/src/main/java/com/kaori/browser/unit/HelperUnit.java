@@ -46,6 +46,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
+import android.webkit.WebSettings;
 import android.widget.EditText;
 import android.widget.ImageView;
 
@@ -57,6 +58,9 @@ import java.util.List;
 import java.util.Objects;
 
 import com.kaori.browser.R;
+import com.kaori.browser.download.DownloadCenter;
+import com.kaori.browser.download.DownloadNotifications;
+import com.kaori.browser.download.DownloadRequest;
 import com.kaori.browser.browser.DataURIParser;
 import com.kaori.browser.browser.FilenameExtractor;
 import com.kaori.browser.export.PdfExporter;
@@ -144,26 +148,41 @@ public class HelperUnit {
                 if (title.isEmpty() || extension1.isEmpty() || !extension1.startsWith(".")) {
                     NinjaToast.show(activity, activity.getString(R.string.toast_input_empty));
                 } else {
-                    if (BackupUnit.checkPermissionStorage(activity)) {
-                        String download_url;
-                        // remove view-source: if available
-                        if (url.startsWith(BrowserUnit.URL_SCHEME_VIEW_SOURCE)) download_url = url.substring(BrowserUnit.URL_SCHEME_VIEW_SOURCE.length());
-                        else download_url = url;
-
-                        Uri source = Uri.parse(download_url);
+                    String downloadUrl;
+                    if (url.startsWith(BrowserUnit.URL_SCHEME_VIEW_SOURCE)) {
+                        downloadUrl = url.substring(BrowserUnit.URL_SCHEME_VIEW_SOURCE.length());
+                    } else {
+                        downloadUrl = url;
+                    }
+                    if (downloadUrl.startsWith(BrowserUnit.URL_SCHEME_HTTP)
+                            || downloadUrl.startsWith(BrowserUnit.URL_SCHEME_HTTPS)) {
+                        DownloadNotifications.requestPermissionIfNeeded(activity);
+                        DownloadRequest embedded = new DownloadRequest(
+                                downloadUrl,
+                                filename1,
+                                guessMimeType,
+                                WebSettings.getDefaultUserAgent(activity),
+                                CookieManager.getInstance().getCookie(downloadUrl),
+                                downloadUrl);
+                        DownloadCenter.get(activity).enqueue(embedded);
+                        NinjaToast.show(activity, R.string.download_added);
+                        hideSoftKeyboard(editExtension, activity);
+                        dialogToCancel.cancel();
+                    } else if (BackupUnit.checkPermissionStorage(activity)) {
+                        Uri source = Uri.parse(downloadUrl);
                         DownloadManager.Request request = new DownloadManager.Request(source);
-                        request.addRequestHeader("Cookie", CookieManager.getInstance().getCookie(download_url));
+                        request.addRequestHeader("Cookie", CookieManager.getInstance().getCookie(downloadUrl));
                         request.addRequestHeader("Accept", "text/html, application/xhtml+xml, *" + "/" + "*");
                         request.addRequestHeader("Accept-Language", "en-US,en;q=0.7,he;q=0.3");
-                        request.addRequestHeader("Referer", download_url);
-                        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED); //Notify client once download is completed!
+                        request.addRequestHeader("Referer", downloadUrl);
+                        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                         request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename1);
                         DownloadManager dm = (DownloadManager) activity.getSystemService(DOWNLOAD_SERVICE);
                         assert dm != null;
                         dm.enqueue(request);
                         hideSoftKeyboard(editExtension, activity);
                         dialogToCancel.cancel();
-                    }else {
+                    } else {
                         BackupUnit.requestPermission(activity);
                     }
                 }

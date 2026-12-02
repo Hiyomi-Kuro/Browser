@@ -9,6 +9,11 @@
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
@@ -79,6 +84,12 @@
 
         </activity>
 
+        <activity android:name="com.kaori.browser.activity.DownloadsActivity"
+            android:exported="false"
+            android:label="@string/downloads_title"
+            android:parentActivityName=".activity.BrowserActivity"
+            android:theme="@style/AppThemeDay" />
+
         <!-- Settings -->
         <activity android:name="com.kaori.browser.activity.Settings_Activity"
             android:label="@string/setting_label"
@@ -130,6 +141,12 @@
             android:label="@string/ai_tools_title"
             android:parentActivityName=".activity.Settings_Ai"
             android:theme="@style/AppThemeDay"/>
+
+        <service
+            android:name="com.kaori.browser.download.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" />
 
     </application>
 
