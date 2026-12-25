@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.text.method.LinkMovementMethod;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -68,7 +69,6 @@ public final class AiMessageAdapter extends RecyclerView.Adapter<AiMessageAdapte
     public boolean isEmpty() {
         return items.isEmpty();
     }
-
     public List<ChatMessage> items() {
         return Collections.unmodifiableList(items);
     }
@@ -117,6 +117,8 @@ public final class AiMessageAdapter extends RecyclerView.Adapter<AiMessageAdapte
                 message.getKind() == ChatMessage.Kind.ASSISTANT
                         || message.getKind() == ChatMessage.Kind.REPORT
                         || message.getKind() == ChatMessage.Kind.TOOL);
+        holder.body.setLinksClickable(true);
+        holder.body.setMovementMethod(LinkMovementMethod.getInstance());
     }
 
     private String headerFor(ChatMessage message) {

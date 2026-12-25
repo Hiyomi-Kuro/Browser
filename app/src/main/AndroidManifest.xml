@@ -84,6 +84,13 @@
 
         </activity>
 
+        <activity
+            android:name="com.kaori.browser.activity.ReadLaterActivity"
+            android:exported="false"
+            android:label="@string/read_later_title"
+            android:parentActivityName=".activity.BrowserActivity"
+            android:theme="@style/AppThemeDay" />
+
         <activity android:name="com.kaori.browser.activity.DownloadsActivity"
             android:exported="false"
             android:label="@string/downloads_title"

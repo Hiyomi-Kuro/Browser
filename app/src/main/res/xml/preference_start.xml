@@ -3,6 +3,12 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     
+    <ListPreference
+        android:key="sp_startup_action"
+        android:defaultValue="ai_panel"
+        android:title="@string/setting_startup_title"
+        android:entries="@array/setting_entries_startup"
+        android:entryValues="@array/setting_values_startup" />
     <EditTextPreference
         android:defaultValue="https://www.bing.com"
         android:key="favoriteURL"

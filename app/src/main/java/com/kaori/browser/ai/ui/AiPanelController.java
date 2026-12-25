@@ -3,7 +3,9 @@ package com.kaori.browser.ai.ui;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.net.Uri;
 import android.content.Context;
+import android.text.method.LinkMovementMethod;
 import android.content.res.ColorStateList;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
@@ -108,6 +110,7 @@ public final class AiPanelController implements AgentController.Listener,
     private ResearchEngine researchEngine;
 
     private String pendingSelection;
+    private Uri latestReportUri;
     private Mode mode = Mode.CHAT;
     private ChatMessage streamingMessage;
     private int streamingIndex = -1;
@@ -393,6 +396,10 @@ public final class AiPanelController implements AgentController.Listener,
             addChip(R.string.ai_selection_chip, v -> clearPendingSelection());
         }
         addChip(R.string.ai_tasks, v -> showTaskHistory());
+        if (mode == Mode.RESEARCH && latestReportUri != null) {
+            addChip(R.string.ai_share_report, v -> ExportWriter.share(
+                    activity, latestReportUri, "text/markdown", activity.getString(R.string.ai_research_report)));
+        }
         addChip(R.string.ai_clear, v -> clearConversation());
         addChip(R.string.ai_copy, v -> copyLast());
         addChip(R.string.ai_save, v -> saveArtifact());
@@ -759,6 +766,10 @@ public final class AiPanelController implements AgentController.Listener,
     // ---------------------------------------------------------------- research
 
     private void startResearch(String topic) {
+        startResearch(topic, "");
+    }
+
+    private void startResearch(String topic, String workspaceName) {
         if (topic.trim().isEmpty()) {
             toast(R.string.ai_agent_need_task);
             return;
@@ -786,7 +797,7 @@ public final class AiPanelController implements AgentController.Listener,
         if (researchEngine == null) {
             researchEngine = new ResearchEngine(activity, host, this, this);
         }
-        if (!researchEngine.start(topic, pendingSelection)) {
+        if (!researchEngine.start(topic, pendingSelection, workspaceName)) {
             append(new ChatMessage(ChatMessage.Kind.ERROR,
                     activity.getString(R.string.ai_agent_status_failed, "start")));
             return;
@@ -948,6 +959,8 @@ public final class AiPanelController implements AgentController.Listener,
                     "text/markdown", task.getReport());
             append(new ChatMessage(ChatMessage.Kind.SYSTEM,
                     activity.getString(R.string.ai_saved_to, saved.describe())));
+            latestReportUri = saved.uri;
+            rebuildChips();
         } catch (Exception e) {
             append(new ChatMessage(ChatMessage.Kind.SYSTEM,
                     "Report not saved: " + (e.getMessage() == null
@@ -1045,6 +1058,9 @@ public final class AiPanelController implements AgentController.Listener,
         StringBuilder body = new StringBuilder();
         body.append(record.status).append(" · ").append(record.steps).append('/')
                 .append(record.maxSteps).append('\n');
+        if (!record.workspaceName.isEmpty()) {
+            body.append("Workspace: ").append(record.workspaceName).append('\n');
+        }
         if (!record.error.isEmpty()) {
             body.append(record.error).append('\n');
         }
@@ -1062,9 +1078,13 @@ public final class AiPanelController implements AgentController.Listener,
                     AgentTaskStore.delete(activity, record.id);
                     toast(R.string.ai_task_deleted);
                 });
-        if (AgentTaskStore.KIND_RESEARCH.equals(record.kind)
-                && !"COMPLETED".equals(record.status)) {
-            builder.setNegativeButton(R.string.ai_task_resume, (d, w) -> confirmResume(record));
+        if (AgentTaskStore.KIND_RESEARCH.equals(record.kind)) {
+            if ("COMPLETED".equals(record.status)) {
+                builder.setNegativeButton(R.string.ai_workspace_open,
+                        (d, w) -> host.openResearchWorkspace(record.workspaceName));
+            } else {
+                builder.setNegativeButton(R.string.ai_task_resume, (d, w) -> confirmResume(record));
+            }
         } else {
             builder.setNegativeButton(R.string.app_cancel, null);
         }
@@ -1075,7 +1095,7 @@ public final class AiPanelController implements AgentController.Listener,
         new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.ai_task_resume)
                 .setMessage(R.string.ai_task_resume_notice)
-                .setPositiveButton(R.string.app_ok, (d, w) -> startResearch(record.task))
+                .setPositiveButton(R.string.app_ok, (d, w) -> startResearch(record.task, record.workspaceName))
                 .setNegativeButton(R.string.app_cancel, null)
                 .show();
     }
@@ -1083,9 +1103,12 @@ public final class AiPanelController implements AgentController.Listener,
     private void showReportText(String title, String report) {
         ScrollView scroll = new ScrollView(activity);
         TextView text = new TextView(activity);
-        text.setText(report == null || report.isEmpty() ? activity.getString(R.string.list_empty)
-                : report);
+        String reportText = report == null || report.isEmpty()
+                ? activity.getString(R.string.list_empty) : report;
+        text.setText(MarkdownSpannable.render(reportText, text.getCurrentTextColor(),
+                0xFF8F8F8F, 0xFF3B5CF6, 0xFFF29B96, 0xFF282828));
         text.setTextIsSelectable(true);
+        text.setMovementMethod(LinkMovementMethod.getInstance());
         int padding = (int) (16 * activity.getResources().getDisplayMetrics().density);
         text.setPadding(padding, padding, padding, padding);
         scroll.addView(text);

@@ -157,6 +157,10 @@
     <string name="setting_filter">Bookmark filter</string>
 
     <string name="setting_title_fav">Start page</string>
+    <string name="setting_startup_title">Startup page</string>
+    <string name="setting_startup_ai_panel">AI panel</string>
+    <string name="setting_startup_last_tabs">Last tabs</string>
+    <string name="setting_startup_homepage">Custom home page</string>
     <string name="setting_title_reload">Swipe down to reload</string>
 
     <string name="setting_title_searchEngine">Custom search engine</string>
@@ -471,4 +475,17 @@
     <string name="download_notification_progress_unknown">%1$s · %2$s</string>
     <string name="download_notification_more">%1$d more</string>
     <string name="download_notification_complete">Download complete</string>
+    <string name="ai_share_report">Share report</string>
+    <string name="menu_read_later">Save for later</string>
+    <string name="menu_read_later_library">Read later library</string>
+    <string name="read_later_title">Read later</string>
+    <string name="read_later_search">Search saved pages</string>
+    <string name="read_later_empty">No saved pages yet</string>
+    <string name="read_later_progress">Progress %1$d%%</string>
+    <string name="read_later_has_note">Note added</string>
+    <string name="read_later_annotate">Annotation</string>
+    <string name="read_later_delete">Delete page</string>
+    <string name="read_later_saved">Saved offline: %1$s</string>
+    <string name="read_later_failed">Could not save this page: %1$s</string>
+    <string name="ai_workspace_open">Open research workspace</string>
 </resources>

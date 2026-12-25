@@ -139,6 +139,10 @@
     <string name="setting_filter">書籤過濾器</string>
 
     <string name="setting_title_fav">開始頁面</string>
+    <string name="setting_startup_title">啟動入口</string>
+    <string name="setting_startup_ai_panel">AI 面板</string>
+    <string name="setting_startup_last_tabs">上次分頁</string>
+    <string name="setting_startup_homepage">自訂首頁</string>
     <string name="setting_title_reload">向下滑動以重新載入</string>
 
     <string name="setting_title_searchEngine">自訂搜尋引擎</string>
@@ -415,4 +419,17 @@
     <string name="ai_continuing">回答較長 · 正在繼續生成（第 %1$d 段）…</string>
     <string name="ai_segment_done">已完成第 %1$d/%2$d 段…</string>
     <string name="ai_segment_failed">第 %1$d/%2$d 段失敗 · 繼續下一段…</string>
+    <string name="ai_share_report">分享報告</string>
+    <string name="menu_read_later">稍後閱讀</string>
+    <string name="menu_read_later_library">稍後閱讀資料庫</string>
+    <string name="read_later_title">稍後閱讀</string>
+    <string name="read_later_search">搜尋已儲存網頁</string>
+    <string name="read_later_empty">尚未儲存網頁</string>
+    <string name="read_later_progress">閱讀進度 %1$d%%</string>
+    <string name="read_later_has_note">已新增註記</string>
+    <string name="read_later_annotate">註記</string>
+    <string name="read_later_delete">刪除網頁</string>
+    <string name="read_later_saved">已離線儲存：%1$s</string>
+    <string name="read_later_failed">無法儲存此網頁：%1$s</string>
+    <string name="ai_workspace_open">開啟研究工作區</string>
 </resources>

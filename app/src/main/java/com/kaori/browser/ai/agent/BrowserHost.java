@@ -58,6 +58,18 @@ public interface BrowserHost {
 
     void closeAllAgentTabs();
 
+    /** Starts or restores an isolated named group of research tabs. */
+    default void beginResearchWorkspace(String name) { }
+
+    /** Saves the current research tab group under its workspace name. */
+    default void saveResearchWorkspace(String name) { }
+
+    /** Ends research-only tool scoping while leaving its tabs available to the user. */
+    default void endResearchWorkspace() { }
+
+    /** Opens a previously saved research workspace for the user. */
+    default void openResearchWorkspace(String name) { beginResearchWorkspace(name); }
+
     /** Posts work to the main thread and waits at most {@code timeoutMs}. */
     boolean postAndWait(Runnable runnable, long timeoutMs);
 }

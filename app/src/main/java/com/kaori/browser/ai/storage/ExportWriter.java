@@ -1,5 +1,6 @@
 package com.kaori.browser.ai.storage;
 
+import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -79,9 +80,13 @@ public final class ExportWriter {
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType(mimeType);
         intent.putExtra(Intent.EXTRA_STREAM, uri);
+        ClipData clipData = ClipData.newUri(context.getContentResolver(), subject, uri);
+        intent.setClipData(clipData);
         intent.putExtra(Intent.EXTRA_SUBJECT, subject);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         Intent chooser = Intent.createChooser(intent, subject);
+        chooser.setClipData(clipData);
+        chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(chooser);
     }

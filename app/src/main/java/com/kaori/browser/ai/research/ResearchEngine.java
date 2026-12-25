@@ -40,6 +40,7 @@ public final class ResearchEngine implements AgentController.Listener {
     private ResearchTask task;
     private AgentSession session;
     private AgentController controller;
+    private String workspaceName = "";
 
     public ResearchEngine(Context context, BrowserHost host, Listener listener,
                           AgentController.ConfirmationHandler confirmationHandler) {
@@ -60,29 +61,36 @@ public final class ResearchEngine implements AgentController.Listener {
     public boolean isRunning() {
         return controller != null && controller.isRunning();
     }
-
     public boolean start(String topic) {
-        return start(topic, "");
+        return start(topic, "", "");
     }
 
     public boolean start(String topic, String selectionContext) {
-        if (isRunning()) {
-            return false;
-        }
+        return start(topic, selectionContext, "");
+    }
+
+    public boolean start(String topic, String selectionContext, String savedWorkspaceName) {
+        if (isRunning()) return false;
         String language = AiSettings.reportLanguage(appContext);
         ResearchOptions options = ResearchOptions.unlimited(language);
-
         task = new ResearchTask(topic, options);
+        workspaceName = savedWorkspaceName == null || savedWorkspaceName.trim().isEmpty()
+                ? topic.trim().replaceAll("\\s+", " ").substring(0,
+                        Math.min(42, topic.trim().replaceAll("\\s+", " ").length()))
+                        + " · " + task.getId().substring(0, Math.min(8, task.getId().length()))
+                : savedWorkspaceName.trim();
         task.setStatus(AgentStatus.RUNNING);
+        host.beginResearchWorkspace(workspaceName);
 
         session = new AgentSession(buildResearchPrompt(topic, language));
         session.setSelectionContext(selectionContext);
         session.setResearch(true);
         session.setMaxSteps(ResearchOptions.UNLIMITED);
         session.setDeadlineMs(0);
-
         controller = new AgentController(appContext, session, this, confirmationHandler);
-        return controller.start(host);
+        boolean started = controller.start(host);
+        if (!started) host.endResearchWorkspace();
+        return started;
     }
 
     public void pause() {
@@ -117,7 +125,10 @@ public final class ResearchEngine implements AgentController.Listener {
                 + "4. 只记录真实读到的内容：标题、URL、页面写明的日期、任务要求的字段。\n"
                 + "5. 如果页面打不开、需要登录、只有摘要或付费墙，直接说明，不要编造；"
                 + "搜索摘要不能当作全文。\n"
-                + "6. 不同来源之间要比较：指出重复、矛盾与缺失的数据。\n\n"
+                + "6. 不同来源之间要比较：指出重复、矛盾与缺失的数据。\n"
+                + "7. 每项关键结论和比较表的每个数据单元格都要引用已读来源编号，例如 [1]；"
+                + "来源编号来自 Sources you have read so far。来源冲突要在对应结论旁写明“⚠ 来源冲突”并引用双方；"
+                + "只读到摘要、片段或被截断的页面时，在对应结论旁标明“⚠ 仅摘要/节选”。\n\n"
                 + "没有结果数、网页数、深度、步数或时间上限，但这不意味着可以漫无目的地试探；"
                 + "请在能高质量完成任务的前提下尽快结束。\n\n"
                 + "最后用 final_answer 输出报告：简短引言、带“来源”列的 Markdown 对比表、"
@@ -160,6 +171,8 @@ public final class ResearchEngine implements AgentController.Listener {
         }
         String report = ReportGenerator.build(task, session, summary);
         task.setReport(report);
+        host.saveResearchWorkspace(workspaceName);
+        host.endResearchWorkspace();
         persist();
         if (listener != null) {
             listener.onFinished(task, session, status, errorMessage);
@@ -176,6 +189,7 @@ public final class ResearchEngine implements AgentController.Listener {
         record.finishedAt = task.getFinishedAt();
         record.summary = "";
         record.error = task.getErrorMessage();
+        record.workspaceName = workspaceName;
         record.report = task.getReport();
         record.steps = session == null ? 0 : session.getMemory().stepCount();
         record.maxSteps = 0;

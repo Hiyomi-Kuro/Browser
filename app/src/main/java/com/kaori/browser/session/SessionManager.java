@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 public final class SessionManager {
 
@@ -76,11 +77,12 @@ public final class SessionManager {
     public static void clearSavedTabs(SharedPreferences preferences) {
         preferences.edit().putString(KEY_OPEN_TABS, "").apply();
     }
+    public static BrowserSession capture(String name, AlbumController currentAlbumController) {
+        return capture(name, currentAlbumController, null);
+    }
 
-    public static BrowserSession capture(
-            String name,
-            AlbumController currentAlbumController
-    ) {
+    public static BrowserSession capture(String name, AlbumController currentAlbumController,
+                                         Set<AlbumController> included) {
         ArrayList<String> titles = new ArrayList<>();
         ArrayList<String> urls = new ArrayList<>();
         ArrayList<String> settings = new ArrayList<>();
@@ -88,33 +90,18 @@ public final class SessionManager {
 
         for (int i = 0; i < BrowserContainer.size(); i++) {
             AlbumController controller = BrowserContainer.get(i);
+            if (included != null && !included.contains(controller)) continue;
             NinjaWebView webView = (NinjaWebView) controller;
             String url = webView.getUrl();
-            if (url == null) {
-                continue;
-            }
-
-            if (controller == currentAlbumController) {
-                activeIndex = urls.size();
-            }
-
+            if (url == null) continue;
+            if (controller == currentAlbumController) activeIndex = urls.size();
             String title = webView.getTitle();
             titles.add(TextUtils.isEmpty(title) ? url : title);
             urls.add(url);
             settings.add(webView.getSettingsBackup());
         }
-
-        if (activeIndex < 0 && !urls.isEmpty()) {
-            activeIndex = 0;
-        }
-
-        return new BrowserSession(
-                normalizeName(name),
-                titles,
-                urls,
-                settings,
-                activeIndex
-        );
+        if (activeIndex < 0 && !urls.isEmpty()) activeIndex = 0;
+        return new BrowserSession(normalizeName(name), titles, urls, settings, activeIndex);
     }
 
     public static void saveNamed(
@@ -189,6 +176,18 @@ public final class SessionManager {
             editor.remove(KEY_LAST_NAMED_SESSION);
         }
         editor.apply();
+    }
+
+    public static BrowserSession loadNamed(SharedPreferences preferences, String name) {
+        String normalized = normalizeName(name);
+        JSONArray stored = readNamedArray(preferences);
+        for (int i = 0; i < stored.length(); i++) {
+            JSONObject item = stored.optJSONObject(i);
+            if (item != null && normalized.equals(item.optString("name"))) {
+                return fromJsonObject(item);
+            }
+        }
+        return null;
     }
 
     public static String getLastNamedSessionName(SharedPreferences preferences) {

@@ -126,6 +126,10 @@
     <string name="setting_title_data">备份</string>
     <string name="setting_filter">书签过滤器</string>
     <string name="setting_title_fav">起始页设置</string>
+    <string name="setting_startup_title">启动入口</string>
+    <string name="setting_startup_ai_panel">AI 面板</string>
+    <string name="setting_startup_last_tabs">上次标签页</string>
+    <string name="setting_startup_homepage">自定义主页</string>
     <string name="setting_title_reload">向下滑动重新加载</string>
     <string name="setting_title_searchEngine">自定义搜索引擎</string>
     <string name="setting_title_userAgent">自定义User Agent</string>
@@ -425,4 +429,17 @@
     <string name="download_notification_progress_unknown">%1$s · %2$s</string>
     <string name="download_notification_more">还有 %1$d 个</string>
     <string name="download_notification_complete">下载完成</string>
+    <string name="ai_share_report">分享报告</string>
+    <string name="menu_read_later">稍后读</string>
+    <string name="menu_read_later_library">稍后读书库</string>
+    <string name="read_later_title">稍后读</string>
+    <string name="read_later_search">搜索已保存网页</string>
+    <string name="read_later_empty">还没有保存的网页</string>
+    <string name="read_later_progress">阅读进度 %1$d%%</string>
+    <string name="read_later_has_note">已添加批注</string>
+    <string name="read_later_annotate">批注</string>
+    <string name="read_later_delete">删除网页</string>
+    <string name="read_later_saved">已离线保存：%1$s</string>
+    <string name="read_later_failed">无法保存此网页：%1$s</string>
+    <string name="ai_workspace_open">打开研究工作区</string>
 </resources>

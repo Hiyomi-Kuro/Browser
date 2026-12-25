@@ -38,6 +38,7 @@ public final class AgentTaskStore {
         public long finishedAt;
         public String summary = "";
         public String error = "";
+        public String workspaceName = "";
         public String report = "";
         public int steps;
         public int maxSteps;
@@ -65,6 +66,7 @@ public final class AgentTaskStore {
                 object.put("finishedAt", finishedAt);
                 object.put("summary", summary);
                 object.put("error", error);
+                object.put("workspaceName", workspaceName);
                 object.put("report", report);
                 object.put("steps", steps);
                 object.put("maxSteps", maxSteps);
@@ -91,6 +93,7 @@ public final class AgentTaskStore {
             record.finishedAt = object.optLong("finishedAt", 0);
             record.summary = object.optString("summary", "");
             record.error = object.optString("error", "");
+            record.workspaceName = object.optString("workspaceName", "");
             record.report = object.optString("report", "");
             record.steps = object.optInt("steps", 0);
             record.maxSteps = object.optInt("maxSteps", 0);

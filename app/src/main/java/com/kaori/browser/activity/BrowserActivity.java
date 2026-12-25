@@ -121,6 +121,9 @@ import com.kaori.browser.export.MarkdownExporter;
 import com.kaori.browser.export.PdfExporter;
 import com.kaori.browser.permission.SitePermissionManager;
 import com.kaori.browser.reader.ReaderModeManager;
+import com.kaori.browser.ai.reader.PageContentExtractor;
+import com.kaori.browser.ai.reader.PageSnapshot;
+import com.kaori.browser.ai.reader.ReadLaterStore;
 import com.kaori.browser.session.BrowserSession;
 import com.kaori.browser.session.SessionManager;
 import com.kaori.browser.session.SessionExporter;
@@ -204,8 +207,12 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
     // Agent-created tabs may be closed by the agent without confirmation.
     private final Set<AlbumController> agentTabs =
             Collections.newSetFromMap(new IdentityHashMap<AlbumController, Boolean>());
+    private final Set<AlbumController> researchTabs =
+            Collections.newSetFromMap(new IdentityHashMap<AlbumController, Boolean>());
+    private String activeResearchWorkspace = "";
     private AiPanelController aiPanel;
     private boolean showAiOnFirstResume;
+    private String startupAction = "ai_panel";
 
     private static final int INPUT_FILE_REQUEST_CODE = 1;
     private ValueCallback<Uri[]> mFilePathCallback;
@@ -329,14 +336,18 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
         boolean externalView = launchIntent != null
                 && launchIntent.getAction() != null
                 && !Intent.ACTION_MAIN.equals(launchIntent.getAction());
-        showAiOnFirstResume = savedInstanceState == null && !externalView;
-        for (int counter = 0; counter < browserSession.size(); counter++) {
-            addAlbum(
-                    getString(R.string.app_name),
-                    browserSession.getUrl(counter),
-                    BrowserContainer.size() < 1,
+        startupAction = sp.getString("sp_startup_action", "ai_panel");
+            boolean coldOrdinaryLaunch = savedInstanceState == null && !externalView;
+            showAiOnFirstResume = coldOrdinaryLaunch && "ai_panel".equals(startupAction);
+            if (!coldOrdinaryLaunch || !"homepage".equals(startupAction)) {
+            for (int counter = 0; counter < browserSession.size(); counter++) {
+                addAlbum(
+                        getString(R.string.app_name),
+                        browserSession.getUrl(counter),
+                        BrowserContainer.size() < 1,
                     browserSession.getSettings(counter)
             );
+        }
         }
         if (GithubStar.shouldShowStarDialog(this)) GithubStar.starDialog(this,"https://github.com/Hiyomi-Kuro/Browser");
     }
@@ -1844,6 +1855,30 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
         }
     }
 
+    private void saveCurrentForLater() {
+        if (ninjaWebView == null) return;
+        PageContentExtractor.extract(ninjaWebView, new PageContentExtractor.Callback() {
+            @Override
+            public void onExtracted(PageSnapshot snapshot) {
+                try {
+                    ReadLaterStore.Entry saved = ReadLaterStore.save(BrowserActivity.this, snapshot);
+                    runOnUiThread(() -> Toast.makeText(BrowserActivity.this,
+                            getString(R.string.read_later_saved, saved.title), Toast.LENGTH_SHORT).show());
+                } catch (Exception e) {
+                    String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    runOnUiThread(() -> Toast.makeText(BrowserActivity.this,
+                            getString(R.string.read_later_failed, message), Toast.LENGTH_LONG).show());
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                runOnUiThread(() -> Toast.makeText(BrowserActivity.this,
+                        getString(R.string.read_later_failed, message), Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private void showOverflow() {
 
@@ -1986,10 +2021,14 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
         GridItem item_31 = new GridItem(0, getString(R.string.menu_other_searchSite),  0);
         GridItem item_32 = new GridItem(0, getString(R.string.menu_download),  0);
         GridItem item_33 = new GridItem(0, getString(R.string.menu_reader_mode),  0);
+        GridItem item_34 = new GridItem(0, getString(R.string.menu_read_later),  0);
+        GridItem item_35 = new GridItem(0, getString(R.string.menu_read_later_library),  0);
 
         final List<GridItem> gridList_other = new LinkedList<>();
         gridList_other.add(gridList_other.size(), item_31);
         gridList_other.add(gridList_other.size(), item_33);
+        gridList_other.add(gridList_other.size(), item_34);
+        gridList_other.add(gridList_other.size(), item_35);
         gridList_other.add(gridList_other.size(), item_32);
 
         GridAdapter gridAdapter_other = new GridAdapter(context, gridList_other);
@@ -2003,6 +2042,10 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
             } else if (position == 1) {
                 readerModeManager.toggle(ninjaWebView);
             } else if (position == 2) {
+                saveCurrentForLater();
+            } else if (position == 3) {
+                startActivity(new Intent(this, ReadLaterActivity.class));
+            } else if (position == 4) {
                 startActivity(new Intent(this, DownloadsActivity.class));
             }
         });
@@ -2409,6 +2452,7 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
                 addAlbum(getString(R.string.app_name), url, true, null);
                 if (ninjaWebView != null) {
                     agentTabs.add(ninjaWebView);
+                    if (!activeResearchWorkspace.isEmpty()) researchTabs.add(ninjaWebView);
                 }
             } else if (ninjaWebView != null) {
                 ninjaWebView.loadUrl(url);
@@ -2486,6 +2530,7 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
         List<TabInfo> tabs = new ArrayList<>();
         for (int i = 0; i < BrowserContainer.size(); i++) {
             AlbumController controller = BrowserContainer.get(i);
+            if (!activeResearchWorkspace.isEmpty() && !researchTabs.contains(controller)) continue;
             if (!(controller instanceof NinjaWebView)) {
                 continue;
             }
@@ -2563,6 +2608,7 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
         tab_container.removeView(controller.getAlbumView());
         BrowserContainer.remove(controller);
         agentTabs.remove(controller);
+        researchTabs.remove(controller);
         if (predecessor != null && BrowserContainer.indexOf(predecessor) != -1) {
             showAlbum(predecessor);
         } else if (BrowserContainer.size() > 0) {
@@ -2581,6 +2627,59 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
         for (AlbumController controller : owned) {
             closeAgentTabInternal(controller);
         }
+    }
+
+    @Override
+    public void beginResearchWorkspace(String name) {
+        if (name == null || name.trim().isEmpty()) return;
+        onMain(() -> beginResearchWorkspaceOnMain(name.trim()));
+    }
+
+    private void beginResearchWorkspaceOnMain(String name) {
+        if (!activeResearchWorkspace.isEmpty()) saveResearchWorkspaceOnMain(activeResearchWorkspace);
+        for (AlbumController old : new ArrayList<>(researchTabs)) closeAgentTabInternal(old);
+        researchTabs.clear();
+        activeResearchWorkspace = name;
+        BrowserSession saved = SessionManager.loadNamed(sp, name);
+        if (saved == null || saved.isEmpty()) {
+            addAlbum(name, BrowserUnit.URL_ABOUT_BLANK, true, null);
+            if (ninjaWebView != null) {
+                researchTabs.add(ninjaWebView);
+                agentTabs.add(ninjaWebView);
+            }
+            return;
+        }
+        List<NinjaWebView> created = new ArrayList<>();
+        for (int i = saved.size() - 1; i >= 0; i--) {
+            addAlbum(saved.getTitle(i), saved.getUrl(i), false, saved.getSettings(i));
+            if (ninjaWebView != null) {
+                created.add(ninjaWebView);
+                researchTabs.add(ninjaWebView);
+                agentTabs.add(ninjaWebView);
+            }
+        }
+        int active = Math.max(0, created.size() - 1 - saved.getActiveIndex());
+        if (!created.isEmpty()) showAlbum(created.get(Math.min(active, created.size() - 1)));
+    }
+
+    @Override
+    public void saveResearchWorkspace(String name) {
+        if (name == null || name.trim().isEmpty()) return;
+        onMain(() -> saveResearchWorkspaceOnMain(name.trim()));
+    }
+
+    private void saveResearchWorkspaceOnMain(String name) {
+        SessionManager.saveNamed(sp, SessionManager.capture(name, currentAlbumController, researchTabs));
+    }
+
+    @Override
+    public void endResearchWorkspace() {
+        onMain(() -> activeResearchWorkspace = "");
+    }
+
+    @Override
+    public void openResearchWorkspace(String name) {
+        beginResearchWorkspace(name);
     }
 
     @Override

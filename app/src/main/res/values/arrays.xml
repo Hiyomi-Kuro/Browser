@@ -73,6 +73,18 @@
         <item>3</item>
     </string-array>
 
+    <string-array name="setting_entries_startup">
+        <item>@string/setting_startup_ai_panel</item>
+        <item>@string/setting_startup_last_tabs</item>
+        <item>@string/setting_startup_homepage</item>
+    </string-array>
+
+    <string-array name="setting_values_startup">
+        <item>ai_panel</item>
+        <item>last_tabs</item>
+        <item>homepage</item>
+    </string-array>
+
     <!-- Themes -->
     <string-array name="setting_entries_theme">
         <item>@string/setting_theme_system</item>

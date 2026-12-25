@@ -10,6 +10,7 @@ import android.text.style.StrikethroughSpan;
 import android.text.style.StyleSpan;
 import android.text.style.TypefaceSpan;
 import android.text.style.UnderlineSpan;
+import android.text.style.URLSpan;
 
 import com.kaori.browser.ai.ui.markdown.MarkdownParser;
 
@@ -67,6 +68,9 @@ public final class MarkdownSpannable {
                 }
                 if (segment.hasStyle(MarkdownParser.STYLE_LINK)) {
                     builder.setSpan(new ForegroundColorSpan(accentColor), start, end, FLAGS);
+                    if (segment.link != null && end > start) {
+                        builder.setSpan(new URLSpan(segment.link), start, end, FLAGS);
+                    }
                     builder.setSpan(new UnderlineSpan(), start, end, FLAGS);
                 }
             }

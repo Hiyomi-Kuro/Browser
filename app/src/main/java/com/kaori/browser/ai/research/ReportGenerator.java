@@ -65,9 +65,12 @@ public final class ReportGenerator {
         } else {
             int index = 1;
             for (SourceRecord source : sources) {
-                builder.append(index++).append(". ").append(source.title.isEmpty()
-                                ? "(untitled)" : source.title).append("\n   - URL: ")
-                        .append(source.url).append("\n   - Read: ").append(source.status)
+                String title = source.title.isEmpty() ? "(untitled)" : source.title;
+                builder.append(index++).append(". ")
+                        .append(CitationFormatter.markdownLink(title, source.url))
+                        .append("\n   - URL: ")
+                        .append(CitationFormatter.markdownLink(source.url, source.url))
+                        .append("\n   - Read: ").append(source.status)
                         .append(" at ").append(formatDate(source.accessedAt)).append('\n');
                 if (!source.excerpt.isEmpty()) {
                     String excerpt = source.excerpt.replace('\n', ' ');
@@ -84,7 +87,8 @@ public final class ReportGenerator {
         } else {
             builder.append("The following text is the model's synthesis over the sources above. "
                     + "Claims must be checked against the cited pages.\n\n");
-            builder.append(agentAnswer.trim()).append("\n\n");
+            builder.append(CitationFormatter.linkCitations(agentAnswer.trim(), sources))
+                    .append("\n\n");
         }
 
         builder.append("## 5. Structured comparison\n\n");
@@ -108,8 +112,9 @@ public final class ReportGenerator {
             builder.append("No evidence was captured.\n\n");
         } else {
             for (SourceRecord source : sources) {
-                builder.append("- ").append(source.url).append(" (")
-                        .append(source.status).append(")\n");
+                builder.append("- ").append(CitationFormatter.markdownLink(
+                        source.title.isEmpty() ? source.url : source.title, source.url))
+                        .append(" (").append(source.status).append(")\n");
             }
             builder.append('\n');
         }
