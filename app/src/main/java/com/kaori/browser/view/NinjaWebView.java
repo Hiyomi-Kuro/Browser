@@ -34,6 +34,7 @@ import com.kaori.browser.database.FaviconHelper;
 import com.kaori.browser.database.Record;
 import com.kaori.browser.database.RecordAction;
 import com.kaori.browser.unit.BrowserUnit;
+import com.kaori.browser.userscript.UserScriptEngine;
 import com.kaori.browser.userscript.UserScriptGrantBridge;
 
 import java.net.URISyntaxException;
@@ -128,6 +129,7 @@ public class NinjaWebView extends WebView implements AlbumController {
     private Bitmap favicon;
     private SharedPreferences sp;
     private UserScriptGrantBridge userScriptGrantBridge;
+    private boolean userScriptBridgeAttached;
 
     private boolean foreground;
     public boolean isForeground() {
@@ -203,7 +205,11 @@ public class NinjaWebView extends WebView implements AlbumController {
         }
 
         addJavascriptInterface(new JavaScriptInterface(context, this), "NinjaWebViewJS");
-        addJavascriptInterface(userScriptGrantBridge, "UserScriptBridge");
+        if (!userScriptBridgeAttached) {
+            addJavascriptInterface(userScriptGrantBridge, "UserScriptBridge");
+            userScriptBridgeAttached = true;
+        }
+        UserScriptEngine.attach(this);
         captureDefaultUserAgentMetadata(webSettings);
         String userAgent = getUserAgent(desktopMode);
         webSettings.setSafeBrowsingEnabled(true);
@@ -464,6 +470,7 @@ public class NinjaWebView extends WebView implements AlbumController {
 
     @Override
     public synchronized void destroy() {
+        UserScriptEngine.detach(this);
         stopLoading();
         onPause();
         clearHistory();

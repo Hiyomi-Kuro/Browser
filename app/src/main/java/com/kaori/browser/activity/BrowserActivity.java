@@ -2023,6 +2023,12 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
         GridItem item_33 = new GridItem(0, getString(R.string.menu_reader_mode),  0);
         GridItem item_34 = new GridItem(0, getString(R.string.menu_read_later),  0);
         GridItem item_35 = new GridItem(0, getString(R.string.menu_read_later_library),  0);
+        final java.util.List<com.kaori.browser.userscript.UserScriptGrantBridge.MenuCommand>
+                scriptMenuCommands = ninjaWebView.getUserScriptGrantBridge() == null
+                ? java.util.Collections.emptyList()
+                : ninjaWebView.getUserScriptGrantBridge().getMenuCommandsForCurrentPage();
+        GridItem item_36 = scriptMenuCommands.isEmpty() ? null
+                : new GridItem(0, getString(R.string.userscript_gm_menu), 0);
 
         final List<GridItem> gridList_other = new LinkedList<>();
         gridList_other.add(gridList_other.size(), item_31);
@@ -2030,6 +2036,9 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
         gridList_other.add(gridList_other.size(), item_34);
         gridList_other.add(gridList_other.size(), item_35);
         gridList_other.add(gridList_other.size(), item_32);
+        if (item_36 != null) {
+            gridList_other.add(gridList_other.size(), item_36);
+        }
 
         GridAdapter gridAdapter_other = new GridAdapter(context, gridList_other);
         menu_grid_other.setAdapter(gridAdapter_other);
@@ -2047,6 +2056,22 @@ public class BrowserActivity extends AppCompatActivity implements BrowserControl
                 startActivity(new Intent(this, ReadLaterActivity.class));
             } else if (position == 4) {
                 startActivity(new Intent(this, DownloadsActivity.class));
+            } else if (position == 5 && !scriptMenuCommands.isEmpty()) {
+                String[] labels = new String[scriptMenuCommands.size()];
+                for (int i = 0; i < scriptMenuCommands.size(); i++) {
+                    labels[i] = scriptMenuCommands.get(i).scriptName + ": "
+                            + scriptMenuCommands.get(i).name;
+                }
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.userscript_gm_menu)
+                        .setItems(labels, (d, which) -> {
+                            com.kaori.browser.userscript.UserScriptGrantBridge bridge =
+                                    ninjaWebView.getUserScriptGrantBridge();
+                            if (bridge != null) {
+                                bridge.invokeMenuCommand(scriptMenuCommands.get(which).id);
+                            }
+                        })
+                        .show();
             }
         });
 

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/userscript_add"
+        android:icon="@android:drawable/ic_input_add"
+        android:title="@string/userscript_add"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/userscript_batch"
+        android:title="@string/userscript_batch"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/userscript_logs"
+        android:title="@string/userscript_logs_title"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/userscript_check_updates"
+        android:title="@string/userscript_check_all_updates"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/userscript_global_toggle"
+        android:title="@string/userscript_global_disable"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/userscript_export_all"
+        android:title="@string/userscript_export_all"
+        app:showAsAction="never" />
+
+</menu>

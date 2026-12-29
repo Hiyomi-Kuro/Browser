@@ -124,6 +124,16 @@
             android:label="@string/setting_userScript"
             android:theme="@style/AppThemeDay"/>
 
+        <activity android:name="com.kaori.browser.activity.UserScriptDetailActivity"
+            android:label="@string/userscript_title"
+            android:theme="@style/AppThemeDay"
+            android:parentActivityName="com.kaori.browser.activity.Manage_UserScripts" />
+
+        <activity android:name="com.kaori.browser.activity.UserScriptLogsActivity"
+            android:label="@string/userscript_logs_title"
+            android:theme="@style/AppThemeDay"
+            android:parentActivityName="com.kaori.browser.activity.Manage_UserScripts" />
+
         <activity android:name="com.kaori.browser.activity.Settings_Delete"
             android:label="@string/menu_delete"
             android:theme="@style/AppThemeDay"/>

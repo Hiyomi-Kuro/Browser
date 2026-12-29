@@ -1,8 +1,5 @@
 package com.kaori.browser.browser;
 
-import static com.kaori.browser.database.UserScript.DOC_END;
-import static com.kaori.browser.database.UserScript.DOC_START;
-
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -41,9 +38,8 @@ import java.util.Objects;
 
 import com.kaori.browser.R;
 import com.kaori.browser.activity.BrowserActivity;
-import com.kaori.browser.database.UserScript;
 import com.kaori.browser.unit.BrowserUnit;
-import com.kaori.browser.unit.ScriptUnit;
+import com.kaori.browser.userscript.UserScriptEngine;
 import com.kaori.browser.view.NinjaToast;
 import com.kaori.browser.view.NinjaWebView;
 
@@ -104,11 +100,7 @@ public class NinjaWebViewClient extends WebViewClient {
             ninjaWebView.postInvalidate();
         }
 
-        List<UserScript> list = ScriptUnit.findScriptsToExecute(context, url, DOC_END);
-        for (UserScript script : list){
-            if (sp.getBoolean("sp_debug", false)) Log.d(context.getString(R.string.app_name), "userscript: " + script.getName() + " @ " + url);
-            ScriptUnit.executeScript(view, url, script);
-        }
+        UserScriptEngine.onPageFinished(view, url);
 
         if (ninjaWebView.isDesktopMode()) {
             view.evaluateJavascript(ENABLE_DESKTOP_GESTURES_SCRIPT, null);
@@ -131,11 +123,7 @@ public class NinjaWebViewClient extends WebViewClient {
         ninjaWebView.resetFavicon();
         super.onPageStarted(view,url,favicon);
 
-        List<UserScript> list = ScriptUnit.findScriptsToExecute(context, url, DOC_START);
-        for (UserScript script : list){
-            if (sp.getBoolean("sp_debug", false)) Log.d(context.getString(R.string.app_name), "userscript: " + script.getName() + " @ " + url);
-            ScriptUnit.executeScript(view, url, script);
-        }
+        UserScriptEngine.onPageStarted(view, url);
 
         if (sp.getBoolean("sp_deny_cookie_banners",false)){  //inject cookies if possible
             String bannerBlockScript = BannerBlock.getBannerBlockScriptPageStarted();

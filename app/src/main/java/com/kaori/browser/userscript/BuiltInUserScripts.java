@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -52,14 +53,31 @@ public final class BuiltInUserScripts {
                         source,
                         UserScript.getTypefromScript(source),
                         nextRank++,
-                        false
+                        true
                 );
+                UserScriptParser.Result parsed = UserScriptParser.parse(script);
+                script.setApprovedGrants(new java.util.ArrayList<>(script.getGrants()));
+                script.setSourceKind("builtin");
+                script.setInstalledAt(System.currentTimeMillis());
+                script.setUpdatedAt(System.currentTimeMillis());
+                script.setOriginalScript(source);
+                if (!parsed.valid) {
+                    Log.w(TAG, "Bundled userscript has metadata errors: " + definition.name);
+                }
                 int id = helper.addScript(script);
                 script.setId(id);
                 existing.add(script);
             } else if (!source.equals(installed.getScript())) {
+                String previous = installed.getScript();
                 installed.setScript(source);
-                installed.setType(UserScript.getTypefromScript(source));
+                UserScriptParser.parse(installed);
+                installed.setType(installed.getRunAt());
+                if (installed.getOriginalScript().isEmpty()) {
+                    installed.setOriginalScript(previous);
+                }
+                installed.setApprovedGrants(new java.util.ArrayList<>(installed.getGrants()));
+                installed.setSourceKind("builtin");
+                installed.setUpdatedAt(System.currentTimeMillis());
                 helper.updateScript(installed);
             }
         }

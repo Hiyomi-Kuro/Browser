@@ -15,61 +15,57 @@
 */
 package com.kaori.browser.unit;
 
-import static com.kaori.browser.database.UserScript.DOC_END;
-import static com.kaori.browser.database.UserScript.DOC_START;
-
 import android.content.Context;
 import android.webkit.WebView;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 import com.kaori.browser.database.UserScript;
 import com.kaori.browser.database.UserScriptsHelper;
 import com.kaori.browser.userscript.BuiltInUserScripts;
-import com.kaori.browser.userscript.UserScriptExecutor;
+import com.kaori.browser.userscript.UserScriptEngine;
 import com.kaori.browser.userscript.UserScriptMatcher;
-import com.kaori.browser.userscript.UserScriptParser;
+import com.kaori.browser.userscript.UserScriptRepository;
 
 /** Compatibility facade for the userscript feature package. */
 public final class ScriptUnit {
-    private static List<UserScript> scriptsDocStart = Collections.emptyList();
-    private static List<UserScript> scriptsDocEnd = Collections.emptyList();
-
     private ScriptUnit() {
     }
 
     public static void initScripts(Context context) {
-        UserScriptsHelper userScriptsHelper = new UserScriptsHelper(context);
-        BuiltInUserScripts.ensureInstalled(context, userScriptsHelper);
-        scriptsDocStart = userScriptsHelper.getActiveScriptsByType(DOC_START);
-        scriptsDocEnd = userScriptsHelper.getActiveScriptsByType(DOC_END);
-
-        ArrayList<UserScript> allScripts = new ArrayList<>(
-                scriptsDocStart.size() + scriptsDocEnd.size()
-        );
-        allScripts.addAll(scriptsDocStart);
-        allScripts.addAll(scriptsDocEnd);
-
-        for (UserScript script : allScripts) {
-            UserScriptParser.parse(script);
-        }
-        UserScriptExecutor.prefetchRequirements(allScripts);
+        UserScriptRepository repository = new UserScriptRepository(context);
+        // Temporary disables last until the browser process restarts.
+        repository.clearTemporaryDisablesOnce();
+        UserScriptsHelper helper = new UserScriptsHelper(context);
+        BuiltInUserScripts.ensureInstalled(context, helper);
+        com.kaori.browser.userscript.UserScriptUpdateManager.scheduleAutoUpdate(context);
     }
 
     public static List<UserScript> findScriptsToExecute(Context context, String url, String type) {
-        List<UserScript> matchedScripts = new ArrayList<>();
-        List<UserScript> source = DOC_START.equals(type) ? scriptsDocStart : scriptsDocEnd;
-        for (UserScript userScript : source) {
-            if (UserScriptMatcher.matches(userScript, url)) {
-                matchedScripts.add(userScript);
+        UserScriptRepository repository = new UserScriptRepository(context);
+        if (!repository.isGlobalEnabled()) {
+            return Collections.emptyList();
+        }
+        List<UserScript> matched = new ArrayList<>();
+        for (UserScript script : repository.getAllScripts()) {
+            if (!script.isActive() || script.isTempDisabled()) {
+                continue;
+            }
+            if (type != null && !type.equals(script.getRunAt())) {
+                continue;
+            }
+            if (UserScriptMatcher.matches(script, url)) {
+                matched.add(script);
             }
         }
-        return matchedScripts;
+        Collections.sort(matched, Comparator.comparingInt(UserScript::getRank));
+        return matched;
     }
 
     public static void executeScript(WebView view, String url, UserScript script) {
-        UserScriptExecutor.execute(view, url, script);
+        UserScriptEngine.injectImmediately(view, url, script);
     }
 }

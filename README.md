@@ -207,6 +207,19 @@ The following metadata is not currently supported:
 - `@grant`
 - `@require`
 
+## USERSCRIPT MANAGER
+
+Browser upgrades the basic userscript support into a full manager. From
+`Settings → Greasemonkey Scripts` you can install scripts by URL (including
+GitHub blob → raw conversion), paste source or import local `.user.js` files,
+review metadata and permissions before installing, inspect and edit scripts,
+manage per-script permissions, per-site exclusions, temporary disables, drag
+execution priority, batch actions, dependencies, updates, backups/exports,
+runtime logs and `GM_registerMenuCommand` entries in the page overflow menu.
+
+See `docs/USERSCRIPT_MANAGER.md` for the architecture, GM API compatibility,
+injection timing, security model and storage migration notes.
+
 ## BROWSER SETTINGS
 
 Browser Settings can be used to configure:
