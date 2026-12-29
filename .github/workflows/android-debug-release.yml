@@ -41,7 +41,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build app-debug.apk
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: ./gradlew --no-daemon -Pandroid.aapt2FromMavenOverride="$ANDROID_HOME/build-tools/35.0.0/aapt2" :app:assembleDebug
 
       - name: Prepare app-debug.apk
         run: |
